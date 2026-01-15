@@ -22,8 +22,7 @@ public sealed class UserProfilesController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<UserProfile>>> GetAll(CancellationToken cancellationToken)
     {
-        // For demonstration, we'll return all available profiles.
-        // In a real app, this would be paginated or scoped to the current user.
+
         var profiles = new List<UserProfile>();
         for (int i = 1; i <= 20; i++)
         {

@@ -25,9 +25,6 @@ public sealed class AiLearningController : ControllerBase
         _feedbackRepository = feedbackRepository ?? throw new ArgumentNullException(nameof(feedbackRepository));
     }
 
-    /// <summary>
-    /// Triggers batch training of the AI agent from all collected feedback dataset.
-    /// </summary>
     [HttpPost("train")]
     public async Task<ActionResult> TrainAiAsync(CancellationToken cancellationToken)
     {
@@ -42,49 +39,45 @@ public sealed class AiLearningController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// Gets the current learning statistics of the AI agent.
-    /// Tries to get stats from Python AI service, but falls back to database stats if Python service is unavailable.
-    /// </summary>
     [HttpGet("stats")]
     public async Task<ActionResult<AiLearningStats>> GetLearningStatsAsync(CancellationToken cancellationToken)
     {
         try
         {
-            // Try to get stats from Python AI service first
+
             var pythonStats = await _aiClient.GetLearningStatsAsync(cancellationToken).ConfigureAwait(false);
-            
-            // If Python service is available and has data, use it
+
             if (pythonStats.Status != "unavailable" && pythonStats.TrainingSamples > 0)
             {
                 return Ok(pythonStats);
             }
-            
-            // Fallback: Get stats from database
+
             var allFeedback = await _feedbackRepository.GetAllAsync(cancellationToken).ConfigureAwait(false);
             var uniqueUsers = allFeedback.Select(f => f.UserId).Distinct().Count();
-            
+
             var dbStats = new AiLearningStats
             {
                 TrainingSamples = allFeedback.Count,
                 UniqueUsers = uniqueUsers,
-                KnowledgeBaseSize = allFeedback.Count, // Approximate
-                VocabularySize = 0, // Not available from DB
-                Status = pythonStats.Status == "unavailable" 
-                    ? "database_fallback" 
+                KnowledgeBaseSize = allFeedback.Count,
+                VocabularySize = 0,
+                Status = pythonStats.Status == "unavailable"
+                    ? "database_fallback"
                     : pythonStats.Status
             };
-            
+
             return Ok(dbStats);
         }
         catch (Exception ex)
         {
-            // Last resort: try to get basic stats from database
+            Console.WriteLine($"[AI LEARNING] Error getting stats: {ex.Message}");
+            Console.WriteLine($"[AI LEARNING] Stack trace: {ex.StackTrace}");
+
             try
             {
                 var allFeedback = await _feedbackRepository.GetAllAsync(cancellationToken).ConfigureAwait(false);
                 var uniqueUsers = allFeedback.Select(f => f.UserId).Distinct().Count();
-                
+
                 return Ok(new AiLearningStats
                 {
                     TrainingSamples = allFeedback.Count,
@@ -94,11 +87,19 @@ public sealed class AiLearningController : ControllerBase
                     Status = "database_only"
                 });
             }
-            catch
+            catch (Exception dbEx)
             {
-                return StatusCode(500, new { message = $"Error getting learning stats: {ex.Message}" });
+                Console.WriteLine($"[AI LEARNING] Database fallback also failed: {dbEx.Message}");
+
+                return Ok(new AiLearningStats
+                {
+                    TrainingSamples = 0,
+                    UniqueUsers = 0,
+                    KnowledgeBaseSize = 0,
+                    VocabularySize = 0,
+                    Status = "unavailable"
+                });
             }
         }
     }
 }
-

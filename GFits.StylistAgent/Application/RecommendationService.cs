@@ -6,9 +6,6 @@ using GFits.StylistAgent.Domain;
 
 namespace GFits.StylistAgent.Application;
 
-/// <summary>
-/// Coordinates creation and persistence of outfit recommendations.
-/// </summary>
 public sealed class RecommendationService
 {
     private readonly IOutfitRecommendationRepository _recommendationRepository;
@@ -46,6 +43,3 @@ public sealed class RecommendationService
         return recommendation;
     }
 }
-
-
-

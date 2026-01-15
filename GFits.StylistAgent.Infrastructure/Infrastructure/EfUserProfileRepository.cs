@@ -7,9 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GFits.StylistAgent.Infrastructure;
 
-/// <summary>
-/// EF Core-based user profile repository.
-/// </summary>
 public sealed class EfUserProfileRepository : IUserProfileRepository
 {
     private readonly GFitsDbContext _dbContext;
@@ -37,6 +34,3 @@ public sealed class EfUserProfileRepository : IUserProfileRepository
         await _dbContext.SaveChangesAsync(cancellationToken);
     }
 }
-
-
-

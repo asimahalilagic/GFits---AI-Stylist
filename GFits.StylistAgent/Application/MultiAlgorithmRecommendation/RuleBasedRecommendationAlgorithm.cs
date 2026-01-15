@@ -7,20 +7,20 @@ using GFits.StylistAgent.Domain;
 
 namespace GFits.StylistAgent.Application.MultiAlgorithmRecommendation;
 
-/// <summary>
-/// Rule-based outfit matching enforcing fashion rules such as fit balance,
-/// formality consistency, and seasonal compatibility.
-/// </summary>
 public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
 {
     private readonly IUserFeedbackRepository? _feedbackRepository;
+    private readonly LearnedPatternsCache? _patternsCache;
 
     public string AlgorithmName => "Rule-Based Matching";
-    public double Weight => 0.2; // Reduced slightly to give more weight to color and user preferences
+    public double Weight => 0.2;
 
-    public RuleBasedRecommendationAlgorithm(IUserFeedbackRepository? feedbackRepository = null)
+    public RuleBasedRecommendationAlgorithm(
+        IUserFeedbackRepository? feedbackRepository = null,
+        LearnedPatternsCache? patternsCache = null)
     {
         _feedbackRepository = feedbackRepository;
+        _patternsCache = patternsCache;
     }
 
     public Task<RecommendationResult> ScoreProductsAsync(
@@ -36,7 +36,7 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
         {
             var (score, rules, violations) = EvaluateFashionRules(product, seedProduct, userProfile, context);
             var explanation = BuildRuleExplanation(product, rules, violations, score);
-            
+
             scores[product.Id] = new ProductScore(
                 product.Id,
                 score,
@@ -63,49 +63,51 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
         var violations = new List<string>();
         double score = 1.0;
         double penalty = 0.15;
-        double criticalPenalty = 0.8; // Severe penalty for incompatible combinations
+        double criticalPenalty = 0.8;
 
-        // CRITICAL RULE 0: Category Incompatibility - Strict rules for incompatible categories
         if (seedProduct != null)
         {
             var seedCategory = seedProduct.Category.ToLowerInvariant();
             var productCategory = product.Category.ToLowerInvariant();
-            
-            // Check for learned incompatible combinations from user feedback
-            var incompatibleCombinations = GetLearnedIncompatibleCombinations().ToList();
-            
-            // Check category incompatibility from learned patterns
-            if (incompatibleCombinations.Any(c => 
+
+            var incompatibleCombinations = _patternsCache != null
+                ? _patternsCache.GetIncompatiblePairs().ToList()
+                : GetLearnedIncompatibleCombinations().ToList();
+
+            if (incompatibleCombinations.Any(c =>
                 (c.Item1 == seedCategory && c.Item2 == productCategory) ||
                 (c.Item1 == productCategory && c.Item2 == seedCategory)))
             {
                 violations.Add($"LEARNED RULE: {seedCategory} and {productCategory} are incompatible (learned from user feedback)");
                 score -= criticalPenalty;
             }
-            
-            // Check style tag incompatibility from learned patterns
+
             var seedStyles = seedProduct.StyleTags.Select(t => t.Value.ToLowerInvariant()).ToList();
             var productStyles = product.StyleTags.Select(t => t.Value.ToLowerInvariant()).ToList();
-            
-            foreach (var seedStyle in seedStyles)
+
+            foreach (var incompatiblePair in incompatibleCombinations)
             {
-                foreach (var productStyle in productStyles)
+                var hasFirst = seedStyles.Contains(incompatiblePair.Item1) || productStyles.Contains(incompatiblePair.Item1);
+                var hasSecond = seedStyles.Contains(incompatiblePair.Item2) || productStyles.Contains(incompatiblePair.Item2);
+
+                if (hasFirst && hasSecond)
                 {
-                    if (incompatibleCombinations.Any(c => 
-                        (c.Item1 == seedStyle && c.Item2 == productStyle) ||
-                        (c.Item1 == productStyle && c.Item2 == seedStyle)))
+                    var seedHasFirst = seedStyles.Contains(incompatiblePair.Item1);
+                    var seedHasSecond = seedStyles.Contains(incompatiblePair.Item2);
+                    var productHasFirst = productStyles.Contains(incompatiblePair.Item1);
+                    var productHasSecond = productStyles.Contains(incompatiblePair.Item2);
+
+                    if ((seedHasFirst && productHasSecond) || (seedHasSecond && productHasFirst))
                     {
-                        violations.Add($"LEARNED RULE: {seedStyle} and {productStyle} styles are incompatible (learned from user feedback)");
-                        score -= criticalPenalty;
+                        violations.Add($"LEARNED RULE: {incompatiblePair.Item1} and {incompatiblePair.Item2} are incompatible (learned from user feedback)");
+                        score -= criticalPenalty * 0.5;
                     }
                 }
             }
-            
-            // Check for specific incompatible combinations (Joggers + Elegant, Sport + Formal, etc.)
+
             var seedName = seedProduct.Name.ToLowerInvariant();
             var productName = product.Name.ToLowerInvariant();
-            
-            // Joggers/Sport + Elegant/Formal incompatibility
+
             if ((seedName.Contains("jogger") || seedStyles.Any(s => s.Contains("sport") || s.Contains("athletic"))) &&
                 (productStyles.Any(s => s.Contains("elegant") || s.Contains("formal")) || productName.Contains("elegant") || productName.Contains("formal")))
             {
@@ -118,8 +120,7 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
                 violations.Add($"CRITICAL: Sport/Casual items (like Joggers) cannot be paired with Elegant/Formal items");
                 score -= criticalPenalty;
             }
-            
-            // Dresses are complete outfits - cannot be paired with Tops or Bottoms
+
             if (seedCategory.Contains("dress") && (productCategory.Contains("top") || productCategory.Contains("bottom") || productCategory.Contains("pant") || productCategory.Contains("jean") || productCategory.Contains("skirt")))
             {
                 violations.Add($"CRITICAL: Dresses cannot be paired with {productCategory} - dresses are complete outfits");
@@ -130,15 +131,14 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
                 violations.Add($"CRITICAL: {productCategory} cannot be paired with {seedCategory} - dresses are complete outfits");
                 score -= criticalPenalty;
             }
-            
-            // Jumpsuits/Rompers are also complete outfits
-            if ((seedCategory.Contains("jumpsuit") || seedCategory.Contains("romper")) && 
+
+            if ((seedCategory.Contains("jumpsuit") || seedCategory.Contains("romper")) &&
                 (productCategory.Contains("top") || productCategory.Contains("bottom") || productCategory.Contains("pant") || productCategory.Contains("jean") || productCategory.Contains("skirt")))
             {
                 violations.Add($"CRITICAL: Jumpsuits/Rompers cannot be paired with {productCategory}");
                 score -= criticalPenalty;
             }
-            else if ((productCategory.Contains("jumpsuit") || productCategory.Contains("romper")) && 
+            else if ((productCategory.Contains("jumpsuit") || productCategory.Contains("romper")) &&
                      (seedCategory.Contains("top") || seedCategory.Contains("bottom") || seedCategory.Contains("pant") || seedCategory.Contains("jean") || seedCategory.Contains("skirt")))
             {
                 violations.Add($"CRITICAL: {productCategory} cannot be paired with {seedCategory}");
@@ -146,7 +146,6 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
             }
         }
 
-        // Rule 1: Fit Balance - don't pair loose with loose or tight with tight
         if (seedProduct != null)
         {
             var seedFit = GetFitType(seedProduct);
@@ -162,13 +161,12 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
             }
         }
 
-        // Rule 2: Formality Consistency
         if (seedProduct != null)
         {
             var seedFormality = GetFormalityLevel(seedProduct);
             var productFormality = GetFormalityLevel(product);
             var formalityDiff = Math.Abs(seedFormality - productFormality);
-            
+
             if (formalityDiff <= 1)
             {
                 rules.Add($"Formality consistency: Both items are {GetFormalityName(seedFormality)} level");
@@ -185,7 +183,6 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
             }
         }
 
-        // Rule 3: Seasonal Compatibility
         if (!string.IsNullOrWhiteSpace(context.Season))
         {
             var seasonMatch = EvaluateSeasonalCompatibility(product, context.Season);
@@ -200,7 +197,6 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
             }
         }
 
-        // Rule 4: Occasion Appropriateness
         if (!string.IsNullOrWhiteSpace(context.Occasion))
         {
             var occasionMatch = EvaluateOccasionAppropriateness(product, context.Occasion);
@@ -215,7 +211,6 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
             }
         }
 
-        // Rule 5: Category Completeness (for outfit building)
         if (seedProduct != null)
         {
             var categories = new[] { seedProduct.Category, product.Category };
@@ -223,14 +218,14 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
                                             c.Equals("Dresses", StringComparison.OrdinalIgnoreCase));
             var hasBottoms = categories.Any(c => c.Equals("Bottoms", StringComparison.OrdinalIgnoreCase) ||
                                                c.Equals("Dresses", StringComparison.OrdinalIgnoreCase));
-            
+
             if (hasTops && hasBottoms)
             {
                 rules.Add("Outfit completeness: Includes both top and bottom elements");
             }
         }
 
-        score = Math.Max(0.0, Math.Min(1.0, score)); // Clamp between 0 and 1
+        score = Math.Max(0.0, Math.Min(1.0, score));
 
         return (score, rules, violations);
     }
@@ -239,28 +234,26 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
     {
         var name = product.Name.ToLowerInvariant();
         var category = product.Category.ToLowerInvariant();
-        
+
         if (name.Contains("loose") || name.Contains("oversized") || name.Contains("relaxed"))
             return "loose";
         if (name.Contains("tight") || name.Contains("slim") || name.Contains("fitted") || name.Contains("skinny"))
             return "tight";
         if (name.Contains("regular") || name.Contains("classic"))
             return "regular";
-        
-        // Default based on category
+
         if (category.Contains("outerwear") || category.Contains("jacket"))
             return "regular";
-        
+
         return "regular";
     }
 
     private int GetFormalityLevel(Product product)
     {
-        // 1 = Casual, 2 = Smart Casual, 3 = Business Casual, 4 = Business, 5 = Formal
-        
+
         var styleTags = product.StyleTags.Select(t => t.Value.ToLowerInvariant()).ToList();
         var category = product.Category.ToLowerInvariant();
-        
+
         if (styleTags.Any(t => t.Contains("formal") || t.Contains("elegant") || t.Contains("evening")))
             return 5;
         if (styleTags.Any(t => t.Contains("business") || t.Contains("professional")))
@@ -271,8 +264,8 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
             return 1;
         if (category.Contains("suit") || category.Contains("blazer"))
             return 4;
-        
-        return 2; // Default to smart casual
+
+        return 2;
     }
 
     private string GetFormalityName(int level)
@@ -294,15 +287,13 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
         var productName = product.Name.ToLowerInvariant();
         var category = product.Category.ToLowerInvariant();
         var trendTags = product.TrendTags.Select(t => t.Value.ToLowerInvariant()).ToList();
-        
-        // Check trend tags for season
+
         if (trendTags.Any(t => t.Contains(seasonLower)))
             return (true, $"Designed for {season}");
 
-        // Category-based rules
         if (seasonLower.Contains("spring") || seasonLower.Contains("summer"))
         {
-            if (category.Contains("outerwear") && !category.Contains("light") && 
+            if (category.Contains("outerwear") && !category.Contains("light") &&
                 !productName.Contains("light") && !productName.Contains("spring") && !productName.Contains("summer"))
                 return (false, "Heavy outerwear not ideal for warm seasons");
         }
@@ -320,20 +311,20 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
         var occasionLower = occasion.ToLowerInvariant();
         var styleTags = product.StyleTags.Select(t => t.Value.ToLowerInvariant()).ToList();
         var formality = GetFormalityLevel(product);
-        
+
         if (occasionLower.Contains("work") || occasionLower.Contains("office") || occasionLower.Contains("business"))
             return formality >= 3;
-        
+
         if (occasionLower.Contains("formal") || occasionLower.Contains("wedding") || occasionLower.Contains("gala"))
             return formality >= 4;
-        
+
         if (occasionLower.Contains("casual") || occasionLower.Contains("weekend") || occasionLower.Contains("everyday"))
             return formality <= 2;
-        
+
         if (occasionLower.Contains("party") || occasionLower.Contains("night"))
             return styleTags.Any(t => t.Contains("party") || t.Contains("evening") || t.Contains("night"));
-        
-        return true; // Default: appropriate
+
+        return true;
     }
 
     private string BuildRuleExplanation(
@@ -346,20 +337,16 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
             return "No specific fashion rules applied";
 
         var parts = new List<string>();
-        
+
         if (rules.Count > 0)
             parts.Add($"Rules: {string.Join("; ", rules.Take(2))}");
-        
+
         if (violations.Count > 0 && score < 0.7)
             parts.Add($"Note: {violations.First()}");
 
         return parts.Count > 0 ? string.Join(". ", parts) : "Rule-based evaluation passed";
     }
 
-    /// <summary>
-    /// Extracts learned incompatible combinations from user feedback comments.
-    /// This allows the AI to learn from user feedback about what doesn't go together.
-    /// </summary>
     private IEnumerable<(string, string)> GetLearnedIncompatibleCombinations()
     {
         if (_feedbackRepository == null)
@@ -369,10 +356,10 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
 
         try
         {
-            // Get all negative feedback (Disliked or low rating)
+
             var allFeedback = _feedbackRepository.GetAllAsync(CancellationToken.None).GetAwaiter().GetResult();
-            var negativeFeedback = allFeedback.Where(f => 
-                f.Type == FeedbackType.Disliked || 
+            var negativeFeedback = allFeedback.Where(f =>
+                f.Type == FeedbackType.Disliked ||
                 f.Rating <= 2);
 
             foreach (var feedback in negativeFeedback)
@@ -381,27 +368,22 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
                     continue;
 
                 var comment = feedback.Comment.ToLowerInvariant();
-                
-                // Extract incompatible combinations from comment
-                // Multi-language support: Bosnian/Croatian/Serbian and English
-                // Patterns: "X ne ide uz Y", "X doesn't go with Y", "X i Y ne idu zajedno", etc.
+
                 var patterns = new[]
                 {
-                    // Bosnian/Croatian/Serbian patterns
-                    @"(\w+)\s+ne\s+ide\s+(?:uz|sa|s)\s+(\w+)",  // "X ne ide uz Y"
-                    @"(\w+)\s+i\s+(\w+)\s+ne\s+idu\s+(?:zajedno|skupa)",  // "X i Y ne idu zajedno"
-                    @"(\w+)\s+se\s+ne\s+slaze\s+(?:sa|s)\s+(\w+)",  // "X se ne slaže sa Y"
-                    @"(\w+)\s+ne\s+pasuje\s+(?:uz|sa|s)\s+(\w+)",  // "X ne pašuje uz Y"
-                    @"(\w+)\s+ne\s+odgovara\s+(?:uz|sa|s)\s+(\w+)",  // "X ne odgovara uz Y"
-                    
-                    // English patterns
-                    @"(\w+)\s+(?:doesn'?t|does\s+not)\s+go\s+with\s+(\w+)",  // "X doesn't go with Y"
-                    @"(\w+)\s+and\s+(\w+)\s+(?:don'?t|do\s+not)\s+(?:go|match)",  // "X and Y don't go/match"
-                    @"(\w+)\s+(?:doesn'?t|does\s+not)\s+match\s+with\s+(\w+)",  // "X doesn't match with Y"
-                    @"(\w+)\s+is\s+incompatible\s+with\s+(\w+)",  // "X is incompatible with Y"
-                    @"(\w+)\s+and\s+(\w+)\s+are\s+incompatible",  // "X and Y are incompatible"
-                    
-                    // Universal patterns
+
+                    @"(\w+)\s+ne\s+ide\s+(?:uz|sa|s)\s+(\w+)",
+                    @"(\w+)\s+i\s+(\w+)\s+ne\s+idu\s+(?:zajedno|skupa)",
+                    @"(\w+)\s+se\s+ne\s+slaze\s+(?:sa|s)\s+(\w+)",
+                    @"(\w+)\s+ne\s+pasuje\s+(?:uz|sa|s)\s+(\w+)",
+                    @"(\w+)\s+ne\s+odgovara\s+(?:uz|sa|s)\s+(\w+)",
+
+                    @"(\w+)\s+(?:doesn'?t|does\s+not)\s+go\s+with\s+(\w+)",
+                    @"(\w+)\s+and\s+(\w+)\s+(?:don'?t|do\s+not)\s+(?:go|match)",
+                    @"(\w+)\s+(?:doesn'?t|does\s+not)\s+match\s+with\s+(\w+)",
+                    @"(\w+)\s+is\s+incompatible\s+with\s+(\w+)",
+                    @"(\w+)\s+and\s+(\w+)\s+are\s+incompatible",
+
                     @"(\w+)\s+(?:ne\s+ide|doesn'?t\s+go|not\s+go|incompatible|doesn'?t\s+match)\s+(?:uz|with|and|sa|s)\s+(\w+)",
                     @"(\w+)\s+(?:and|i)\s+(\w+)\s+(?:don'?t|ne)\s+(?:go|ide|match|idu)"
                 };
@@ -417,9 +399,9 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
                             var item2 = match.Groups[2].Value.Trim();
                             if (!string.IsNullOrEmpty(item1) && !string.IsNullOrEmpty(item2))
                             {
-                                // Normalize: sort to avoid duplicates
-                                var pair = item1.CompareTo(item2) < 0 
-                                    ? (item1, item2) 
+
+                                var pair = item1.CompareTo(item2) < 0
+                                    ? (item1, item2)
                                     : (item2, item1);
                                 incompatiblePairs.Add(pair);
                             }
@@ -427,7 +409,6 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
                     }
                 }
 
-                // Also check for common incompatible pairs mentioned in comments
                 if (comment.Contains("jogger") && comment.Contains("elegant"))
                     incompatiblePairs.Add(("jogger", "elegant"));
                 if (comment.Contains("sport") && comment.Contains("elegant"))
@@ -440,7 +421,7 @@ public sealed class RuleBasedRecommendationAlgorithm : IRecommendationAlgorithm
         }
         catch
         {
-            // If feedback repository is not available, return empty
+
             return Enumerable.Empty<(string, string)>();
         }
 

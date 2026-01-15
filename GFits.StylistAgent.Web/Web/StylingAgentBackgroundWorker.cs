@@ -12,14 +12,6 @@ using Microsoft.Extensions.Logging;
 
 namespace GFits.StylistAgent.Web;
 
-/// <summary>
-/// Background worker that orchestrates the Autonomous Agent Loop.
-/// Loop Stages:
-/// 1. SENSE: Observe the environment and replenish stimuli (GenerateOutfitRequestsAsync).
-/// 2. THINK: The StylingAgentRunner.StepAsync analyzes measurements and preferences.
-/// 3. ACT: The agent persists a recommendation and notifies connected clients via SignalR.
-/// 4. LEARN: In this simulation, results are saved for future policy refinement.
-/// </summary>
 public sealed class StylingAgentBackgroundWorker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
@@ -38,9 +30,6 @@ public sealed class StylingAgentBackgroundWorker : BackgroundService
     {
         _logger.LogInformation("Styling Agent Background Worker starting in Autonomous Mode.");
 
-        // Initial setup - NO automatic import, products are added manually only
-        // Removed automatic product import - users will add products manually through the UI
-
         while (!stoppingToken.IsCancellationRequested)
         {
             try
@@ -51,32 +40,28 @@ public sealed class StylingAgentBackgroundWorker : BackgroundService
                 var environmentMonitor = scope.ServiceProvider.GetRequiredService<EnvironmentMonitoringService>();
                 var hub = scope.ServiceProvider.GetRequiredService<IHubContext<StylingHub>>();
 
-                // SENSE: Check environment state (business logic is in EnvironmentMonitoringService, not here)
                 var queuedCount = await environmentMonitor.GetQueuedCountAsync(stoppingToken).ConfigureAwait(false);
 
                 if (queuedCount == 0)
                 {
-                    // No queued requests - wait longer before checking again
+
                     _logger.LogInformation("No queued requests. Waiting before next check...");
                     await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken).ConfigureAwait(false);
                     continue;
                 }
 
-                // THINK: Business rule for replenishing queue (encapsulated in EnvironmentMonitoringService)
                 if (await environmentMonitor.ShouldReplenishQueueAsync(stoppingToken).ConfigureAwait(false))
                 {
                     await simulator.GenerateOutfitRequestsAsync(stoppingToken).ConfigureAwait(false);
                 }
 
-                // ACT: Execute agent tick (Sense→Think→Act happens inside runner)
                 var tickResult = await runner.StepAsync(stoppingToken).ConfigureAwait(false);
 
                 if (tickResult is not null)
                 {
-                    _logger.LogInformation("Agent Cycle: [THINK] processed request {RequestId} -> [ACT] created recommendation {RecId}", 
+                    _logger.LogInformation("Agent Cycle: [THINK] processed request {RequestId} -> [ACT] created recommendation {RecId}",
                         tickResult.OutfitRequestId, tickResult.OutfitRecommendationId);
 
-                    // Emit SignalR event (Web layer responsibility: transport/notification)
                     await hub.Clients.All.SendAsync("StylingTick", tickResult, stoppingToken).ConfigureAwait(false);
                 }
             }
@@ -85,7 +70,6 @@ public sealed class StylingAgentBackgroundWorker : BackgroundService
                 _logger.LogError(ex, "Error in autonomous agent loop tick.");
             }
 
-            // Host responsibility: delay between ticks
             await Task.Delay(_delayBetweenTicks, stoppingToken);
         }
     }

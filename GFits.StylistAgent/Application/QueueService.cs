@@ -5,9 +5,6 @@ using GFits.StylistAgent.Domain;
 
 namespace GFits.StylistAgent.Application;
 
-/// <summary>
-/// Coordinates queuing and status transitions for outfit requests.
-/// </summary>
 public sealed class QueueService
 {
     private readonly IOutfitRequestQueue _queue;
@@ -28,9 +25,6 @@ public sealed class QueueService
         return _queue.EnqueueAsync(request, cancellationToken);
     }
 
-    /// <summary>
-    /// Retrieves the next request that is ready to be processed.
-    /// </summary>
     public Task<OutfitRequest?> DequeueNextAsync(CancellationToken cancellationToken = default) =>
         _queue.DequeueNextQueuedAsync(cancellationToken);
 
@@ -58,13 +52,6 @@ public sealed class QueueService
         await _queue.UpdateAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Gets an outfit request by ID.
-    /// Used for status queries (Web layer responsibility: expose status endpoint).
-    /// </summary>
     public Task<OutfitRequest?> GetByIdAsync(Guid requestId, CancellationToken cancellationToken = default) =>
         _queue.GetByIdAsync(requestId, cancellationToken);
 }
-
-
-

@@ -5,9 +5,6 @@ using GFits.StylistAgent.Domain;
 
 namespace GFits.StylistAgent.Application;
 
-/// <summary>
-/// Service for user authentication (sign up, sign in, token generation).
-/// </summary>
 public interface IAuthService
 {
     Task<(User user, string token)> SignUpAsync(string email, string password, string? name, CancellationToken cancellationToken = default);

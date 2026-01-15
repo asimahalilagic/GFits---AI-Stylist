@@ -2,9 +2,6 @@ using System;
 
 namespace GFits.StylistAgent.Domain;
 
-/// <summary>
-/// Represents a user's request for an outfit recommendation.
-/// </summary>
 public sealed class OutfitRequest
 {
     public Guid Id { get; }
@@ -14,7 +11,7 @@ public sealed class OutfitRequest
     public OutfitRequestStatus Status { get; private set; }
     public DateTimeOffset CreatedAt { get; }
 
-    #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
+    #pragma warning disable CS8618
     private OutfitRequest() { }
     #pragma warning restore CS8618
 
@@ -79,6 +76,3 @@ public sealed class OutfitRequest
             _ => false
         };
 }
-
-
-

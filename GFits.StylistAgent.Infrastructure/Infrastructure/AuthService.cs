@@ -13,9 +13,6 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace GFits.StylistAgent.Infrastructure;
 
-/// <summary>
-/// Service for user authentication using JWT tokens and password hashing.
-/// </summary>
 public sealed class AuthService : IAuthService
 {
     private readonly GFitsDbContext _dbContext;
@@ -38,21 +35,18 @@ public sealed class AuthService : IAuthService
 
         var normalizedEmail = email.ToLowerInvariant().Trim();
 
-        // Check if user already exists
         var existingUser = await _dbContext.Users
             .FirstOrDefaultAsync(u => u.Email == normalizedEmail, cancellationToken);
-        
+
         if (existingUser != null)
         {
             Console.WriteLine($"[AUTH] Sign up failed: User already exists: {normalizedEmail}");
             throw new InvalidOperationException("User with this email already exists.");
         }
 
-        // Hash password
         var passwordHash = HashPassword(password);
         Console.WriteLine($"[AUTH] Sign up - Password hash created: {passwordHash.Substring(0, Math.Min(20, passwordHash.Length))}...");
 
-        // Create user
         var userId = Guid.NewGuid();
         var user = new User(
             userId,
@@ -63,9 +57,17 @@ public sealed class AuthService : IAuthService
         _dbContext.Users.Add(user);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
+        try
+        {
+            _dbContext.Database.ExecuteSqlRaw("PRAGMA wal_checkpoint(TRUNCATE);");
+        }
+        catch
+        {
+
+        }
+
         Console.WriteLine($"[AUTH] Sign up successful - User created: {normalizedEmail}, ID: {userId}");
 
-        // Generate token
         var token = GenerateJwtToken(user);
 
         return (user, token);
@@ -79,8 +81,7 @@ public sealed class AuthService : IAuthService
             throw new ArgumentException("Password is required.", nameof(password));
 
         var normalizedEmail = email.ToLowerInvariant().Trim();
-        
-        // Find user
+
         var user = await _dbContext.Users
             .FirstOrDefaultAsync(u => u.Email == normalizedEmail, cancellationToken);
 
@@ -92,7 +93,6 @@ public sealed class AuthService : IAuthService
 
         Console.WriteLine($"[AUTH] User found: {user.Email}, ID: {user.Id}");
 
-        // Verify password
         var passwordMatches = VerifyPassword(password, user.PasswordHash);
 
         if (!passwordMatches)
@@ -101,7 +101,6 @@ public sealed class AuthService : IAuthService
             throw new UnauthorizedAccessException("Invalid email or password.");
         }
 
-        // Update last login - need to explicitly mark as modified for EF Core
         try
         {
             user.UpdateLastLogin();
@@ -110,14 +109,13 @@ public sealed class AuthService : IAuthService
         }
         catch (Exception ex)
         {
-            // Log but don't fail sign-in if last login update fails
+
             Console.WriteLine($"[AUTH] Warning: Failed to update last login: {ex.Message}");
-            // Continue with token generation
+
         }
 
         Console.WriteLine($"[AUTH] Sign in successful for user: {user.Email}");
 
-        // Generate token
         var token = GenerateJwtToken(user);
 
         return (user, token);
@@ -147,9 +145,9 @@ public sealed class AuthService : IAuthService
         var passwordBytes = Encoding.UTF8.GetBytes(password);
         var hashedBytes = sha256.ComputeHash(passwordBytes);
         var hashString = Convert.ToBase64String(hashedBytes);
-        
+
         Console.WriteLine($"[AUTH] HashPassword - Input length: {password.Length}, Hash: {hashString.Substring(0, Math.Min(20, hashString.Length))}...");
-        
+
         return hashString;
     }
 
@@ -163,9 +161,9 @@ public sealed class AuthService : IAuthService
 
         var hashOfInput = HashPassword(password);
         var matches = hashOfInput == passwordHash;
-        
+
         Console.WriteLine($"[AUTH] VerifyPassword - Input hash: {hashOfInput.Substring(0, Math.Min(20, hashOfInput.Length))}..., Stored: {passwordHash.Substring(0, Math.Min(20, passwordHash.Length))}..., Match: {matches}");
-        
+
         return matches;
     }
 
@@ -174,7 +172,7 @@ public sealed class AuthService : IAuthService
         var key = _configuration["Jwt:Key"] ?? "YourSuperSecretKeyThatShouldBeAtLeast32CharactersLongForHS256";
         var issuer = _configuration["Jwt:Issuer"] ?? "GFits";
         var audience = _configuration["Jwt:Audience"] ?? "GFitsUsers";
-        var expiryMinutes = int.Parse(_configuration["Jwt:ExpiryMinutes"] ?? "1440"); // 24 hours default
+        var expiryMinutes = int.Parse(_configuration["Jwt:ExpiryMinutes"] ?? "1440");
 
         var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key));
         var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);

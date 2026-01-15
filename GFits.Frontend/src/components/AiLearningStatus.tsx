@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 
-const API_BASE = 'http://localhost:5019/api';
+const API_BASE = 'http:
 
 export const AiLearningStatus: React.FC = () => {
     const [stats, setStats] = useState<any>(null);
@@ -10,7 +10,7 @@ export const AiLearningStatus: React.FC = () => {
 
     useEffect(() => {
         fetchStats();
-        const interval = setInterval(fetchStats, 5000); // Refresh every 5 seconds
+        const interval = setInterval(fetchStats, 5000);
         return () => clearInterval(interval);
     }, []);
 
@@ -40,8 +40,8 @@ export const AiLearningStatus: React.FC = () => {
 
     if (loading && !stats) {
         return (
-            <div style={{ padding: '20px', color: '#888' }}>
-                Loading AI learning status...
+            <div style={{ padding: '20px', color: '#FFB6C1', textAlign: 'center', fontSize: '16px' }}>
+                 Loading AI learning status...
             </div>
         );
     }
@@ -49,7 +49,7 @@ export const AiLearningStatus: React.FC = () => {
     return (
         <div style={containerStyle}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h2 style={{ margin: 0, fontSize: '18px', color: '#00ffcc' }}>AI AGENT LEARNING STATUS</h2>
+                <h2 style={{ margin: 0, fontSize: '22px', color: '#FFB6C1', fontWeight: 'bold' }}>AI AGENT LEARNING STATUS</h2>
                 <button
                     onClick={handleTrain}
                     disabled={training}
@@ -74,12 +74,6 @@ export const AiLearningStatus: React.FC = () => {
                     </div>
 
                     <div style={statCardStyle}>
-                        <div style={statLabelStyle}>Knowledge Base</div>
-                        <div style={statValueStyle}>{stats.knowledgeBaseSize || 0}</div>
-                        <div style={statDescStyle}>Stored patterns</div>
-                    </div>
-
-                    <div style={statCardStyle}>
                         <div style={statLabelStyle}>Vocabulary Size</div>
                         <div style={statValueStyle}>{stats.vocabularySize || 0}</div>
                         <div style={statDescStyle}>AI model vocabulary</div>
@@ -87,9 +81,9 @@ export const AiLearningStatus: React.FC = () => {
                 </div>
             )}
 
-            <div style={{ marginTop: '20px', padding: '15px', background: '#1a1a1a', borderRadius: '8px', border: '1px solid #333' }}>
-                <div style={{ fontSize: '12px', color: '#888', marginBottom: '10px' }}>LEARNING MECHANISM</div>
-                <div style={{ fontSize: '11px', color: '#aaa', lineHeight: '1.6' }}>
+            <div style={{ marginTop: '20px', padding: '20px', background: 'linear-gradient(135deg, #fff 0%, #FFE4E1 100%)', borderRadius: '20px', border: '2px solid #FFB6C1', boxShadow: '0 4px 12px rgba(255, 182, 193, 0.2)' }}>
+                <div style={{ fontSize: '14px', color: '#FFB6C1', marginBottom: '12px', fontWeight: 'bold' }}>LEARNING MECHANISM</div>
+                <div style={{ fontSize: '13px', color: '#8B6F7E', lineHeight: '1.7', fontWeight: '500' }}>
                     The AI agent learns from user feedback in real-time. Each time a user rates a recommendation,
                     the agent processes the feedback and updates its knowledge base. Click "TRAIN NOW" to perform
                     batch training on all collected feedback data.
@@ -113,43 +107,47 @@ const statsGridStyle: React.CSSProperties = {
 };
 
 const statCardStyle: React.CSSProperties = {
-    background: '#1a1a1a',
-    border: '1px solid #333',
-    borderRadius: '8px',
-    padding: '20px',
-    textAlign: 'center'
+    background: 'linear-gradient(135deg, #fff 0%, #FFE4E1 100%)',
+    border: '2px solid #FFB6C1',
+    borderRadius: '20px',
+    padding: '25px',
+    textAlign: 'center',
+    boxShadow: '0 4px 12px rgba(255, 182, 193, 0.2)'
 };
 
 const statLabelStyle: React.CSSProperties = {
-    fontSize: '11px',
-    color: '#888',
+    fontSize: '12px',
+    color: '#FFB6C1',
     textTransform: 'uppercase',
     letterSpacing: '1px',
-    marginBottom: '10px'
+    marginBottom: '10px',
+    fontWeight: 'bold'
 };
 
 const statValueStyle: React.CSSProperties = {
-    fontSize: '32px',
-    color: '#00ffcc',
+    fontSize: '36px',
+    color: '#FFB6C1',
     fontWeight: 'bold',
-    marginBottom: '5px'
+    marginBottom: '5px',
+    textShadow: '2px 2px 4px rgba(255, 182, 193, 0.3)'
 };
 
 const statDescStyle: React.CSSProperties = {
-    fontSize: '10px',
-    color: '#666',
-    marginTop: '5px'
+    fontSize: '11px',
+    color: '#8B6F7E',
+    marginTop: '5px',
+    fontWeight: '500'
 };
 
 const trainButtonStyle: React.CSSProperties = {
-    background: '#00ffcc',
+    background: 'linear-gradient(135deg, #FFB6C1 0%, #FFC0CB 100%)',
     border: 'none',
-    color: '#000',
-    padding: '10px 20px',
-    borderRadius: '4px',
+    color: '#fff',
+    padding: '12px 28px',
+    borderRadius: '25px',
     cursor: 'pointer',
-    fontSize: '12px',
+    fontSize: '13px',
     fontWeight: 'bold',
-    transition: 'all 0.2s ease'
+    transition: 'all 0.3s ease',
+    boxShadow: '0 4px 15px rgba(255, 105, 180, 0.4)'
 };
-

@@ -2,9 +2,6 @@ using System;
 
 namespace GFits.StylistAgent.Domain;
 
-/// <summary>
-/// Represents an item of clothing owned by a user in their virtual wardrobe.
-/// </summary>
 public sealed class WardrobeItem
 {
     public Guid Id { get; }
@@ -13,7 +10,7 @@ public sealed class WardrobeItem
     public WardrobeItemStatus Status { get; private set; }
     public DateTimeOffset? LastWornAt { get; private set; }
 
-    #pragma warning disable CS8618 
+    #pragma warning disable CS8618
     private WardrobeItem() { }
     #pragma warning restore CS8618
 

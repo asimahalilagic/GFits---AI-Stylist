@@ -6,9 +6,6 @@ using System.Threading.Tasks;
 
 namespace GFits.StylistAgent.Infrastructure;
 
-/// <summary>
-/// Minimal helper for storing model files or other static assets on disk.
-/// </summary>
 public sealed class FileStorageHelper
 {
     private readonly string _rootDirectory;
@@ -58,5 +55,3 @@ public sealed class FileStorageHelper
     private string GetFullPath(string relativePath) =>
         Path.Combine(_rootDirectory, relativePath);
 }
-
-

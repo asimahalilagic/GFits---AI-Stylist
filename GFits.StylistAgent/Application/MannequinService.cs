@@ -5,9 +5,6 @@ using GFits.StylistAgent.Domain;
 
 namespace GFits.StylistAgent.Application;
 
-/// <summary>
-/// Creates simplified mannequin models from body measurements for UI visualization.
-/// </summary>
 public sealed class MannequinService
 {
     public Task<MannequinModel> CreateForUserAsync(UserProfile userProfile, CancellationToken cancellationToken = default)
@@ -21,7 +18,7 @@ public sealed class MannequinService
         if (measurements is null) throw new ArgumentNullException(nameof(measurements));
 
         var height = measurements.HeightCm;
-        var heightScale = height / 170.0; // normalize around a reference height
+        var heightScale = height / 170.0;
 
         double Ratio(double value) => height == 0 ? 0 : value / height;
 
@@ -37,6 +34,3 @@ public sealed class MannequinService
             HipsToHeightRatio: hipsRatio);
     }
 }
-
-
-

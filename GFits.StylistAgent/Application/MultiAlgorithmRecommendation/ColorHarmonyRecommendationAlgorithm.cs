@@ -7,13 +7,10 @@ using GFits.StylistAgent.Domain;
 
 namespace GFits.StylistAgent.Application.MultiAlgorithmRecommendation;
 
-/// <summary>
-/// Color harmony evaluation scoring outfit combinations using neutral, complementary, and analogous color principles.
-/// </summary>
 public sealed class ColorHarmonyRecommendationAlgorithm : IRecommendationAlgorithm
 {
     public string AlgorithmName => "Color Harmony";
-    public double Weight => 0.35; // Increased weight for color-based recommendations
+    public double Weight => 0.35;
 
     public Task<RecommendationResult> ScoreProductsAsync(
         IReadOnlyList<Product> products,
@@ -27,7 +24,7 @@ public sealed class ColorHarmonyRecommendationAlgorithm : IRecommendationAlgorit
         foreach (var product in products)
         {
             var (score, harmonyType, explanation) = EvaluateColorHarmony(product, seedProduct, userProfile);
-            
+
             scores[product.Id] = new ProductScore(
                 product.Id,
                 score,
@@ -51,15 +48,15 @@ public sealed class ColorHarmonyRecommendationAlgorithm : IRecommendationAlgorit
     {
         if (seedProduct == null)
         {
-            // Without seed, evaluate based on user preferences or neutral score
+
             if (userProfile != null && userProfile.ColorPreferences.Count > 0)
             {
                 var matchingColors = product.Colors
                     .Count(c => userProfile.ColorPreferences.Any(up => up.Name.Equals(c.Name, StringComparison.OrdinalIgnoreCase)));
-                
+
                 if (matchingColors > 0)
                 {
-                    return (0.7, "Preference Match", 
+                    return (0.7, "Preference Match",
                         $"Matches your preferred color palette ({matchingColors} colors)");
                 }
             }
@@ -69,7 +66,6 @@ public sealed class ColorHarmonyRecommendationAlgorithm : IRecommendationAlgorit
         var productColors = product.Colors.Select(c => NormalizeColor(c.Name)).ToList();
         var seedColors = seedProduct.Colors.Select(c => NormalizeColor(c.Name)).ToList();
 
-        // Check for neutral harmony (black, white, gray, beige, navy)
         var neutralColors = new[] { "black", "white", "gray", "grey", "beige", "navy", "khaki", "tan" };
         var hasNeutralProduct = productColors.Any(c => neutralColors.Contains(c));
         var hasNeutralSeed = seedColors.Any(c => neutralColors.Contains(c));
@@ -80,7 +76,6 @@ public sealed class ColorHarmonyRecommendationAlgorithm : IRecommendationAlgorit
                 "Neutral color creates versatile harmony - works with any color palette");
         }
 
-        // Check for complementary colors (opposite on color wheel)
         var complementaryPairs = GetComplementaryPairs();
         foreach (var productColor in productColors)
         {
@@ -94,7 +89,6 @@ public sealed class ColorHarmonyRecommendationAlgorithm : IRecommendationAlgorit
             }
         }
 
-        // Check for analogous colors (adjacent on color wheel)
         var analogousGroups = GetAnalogousGroups();
         foreach (var productColor in productColors)
         {
@@ -108,7 +102,6 @@ public sealed class ColorHarmonyRecommendationAlgorithm : IRecommendationAlgorit
             }
         }
 
-        // Check for monochromatic (same color family)
         foreach (var productColor in productColors)
         {
             foreach (var seedColor in seedColors)
@@ -121,7 +114,6 @@ public sealed class ColorHarmonyRecommendationAlgorithm : IRecommendationAlgorit
             }
         }
 
-        // Check for similar saturation/brightness
         var saturationMatch = EvaluateSaturationMatch(productColors, seedColors);
         if (saturationMatch >= 0.7)
         {
@@ -129,7 +121,6 @@ public sealed class ColorHarmonyRecommendationAlgorithm : IRecommendationAlgorit
                 "Colors have compatible saturation levels for cohesive look");
         }
 
-        // Default: colors might clash
         return (0.5, "Unknown",
             "Color combination requires careful styling to ensure harmony");
     }
@@ -141,7 +132,7 @@ public sealed class ColorHarmonyRecommendationAlgorithm : IRecommendationAlgorit
 
     private string GetColorDisplay(string colorName)
     {
-        // Capitalize first letter for display
+
         return char.ToUpper(colorName[0]) + colorName.Substring(1);
     }
 
@@ -166,10 +157,10 @@ public sealed class ColorHarmonyRecommendationAlgorithm : IRecommendationAlgorit
     {
         if (complementaryPairs.TryGetValue(color1, out var complements))
             return complements.Contains(color2);
-        
+
         if (complementaryPairs.TryGetValue(color2, out var complements2))
             return complements2.Contains(color1);
-        
+
         return false;
     }
 
@@ -202,7 +193,7 @@ public sealed class ColorHarmonyRecommendationAlgorithm : IRecommendationAlgorit
 
     private bool IsMonochromatic(string color1, string color2)
     {
-        // Check if colors are in the same family (e.g., light blue, dark blue, navy)
+
         var colorFamilies = new Dictionary<string, string[]>
         {
             { "blue", new[] { "blue", "navy", "cyan", "aqua", "teal", "sky" } },
@@ -251,7 +242,7 @@ public sealed class ColorHarmonyRecommendationAlgorithm : IRecommendationAlgorit
 
     private double EvaluateSaturationMatch(List<string> colors1, List<string> colors2)
     {
-        // Simplified: bright colors go with bright, muted with muted
+
         var brightKeywords = new[] { "bright", "vivid", "neon", "electric", "vibrant" };
         var mutedKeywords = new[] { "muted", "pastel", "soft", "dusty", "washed" };
         var darkKeywords = new[] { "dark", "deep", "rich" };
@@ -266,7 +257,7 @@ public sealed class ColorHarmonyRecommendationAlgorithm : IRecommendationAlgorit
         var hasLight1 = colors1.Any(c => lightKeywords.Any(k => c.Contains(k)));
         var hasLight2 = colors2.Any(c => lightKeywords.Any(k => c.Contains(k)));
 
-        if ((hasBright1 && hasBright2) || (hasMuted1 && hasMuted2) || 
+        if ((hasBright1 && hasBright2) || (hasMuted1 && hasMuted2) ||
             (hasDark1 && hasDark2) || (hasLight1 && hasLight2))
             return 0.8;
 

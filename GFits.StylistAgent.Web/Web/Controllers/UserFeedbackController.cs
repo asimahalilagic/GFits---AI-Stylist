@@ -18,9 +18,6 @@ public sealed class UserFeedbackController : ControllerBase
         _learningService = learningService ?? throw new ArgumentNullException(nameof(learningService));
     }
 
-    /// <summary>
-    /// Submits user feedback on an outfit recommendation for learning.
-    /// </summary>
     [HttpPost]
     public async Task<ActionResult> SubmitFeedbackAsync(
         [FromBody] SubmitFeedbackRequest request,
@@ -47,4 +44,3 @@ public sealed record SubmitFeedbackRequest(
     FeedbackType Type,
     int Rating,
     string? Comment);
-

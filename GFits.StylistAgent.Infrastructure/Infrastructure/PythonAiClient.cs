@@ -20,8 +20,8 @@ public sealed class PythonAiClient : IPythonAiClient
     }
 
     public async Task<(IReadOnlyList<Guid> ProductIds, double Score)> GetRecommendationAsync(
-        string preferences, 
-        IReadOnlyList<Product> products, 
+        string preferences,
+        IReadOnlyList<Product> products,
         Guid? seedProductId = null,
         CancellationToken cancellationToken = default)
     {
@@ -41,17 +41,17 @@ public sealed class PythonAiClient : IPythonAiClient
 
         try
         {
-            // Antigravity Note: Connecting to the Python AgentAI module (FastAPI).
-            var response = await _httpClient.PostAsJsonAsync("http://localhost:8000/recommend", requestBody, cancellationToken);
+
+            var response = await _httpClient.PostAsJsonAsync("http:
             response.EnsureSuccessStatusCode();
 
             var result = await response.Content.ReadFromJsonAsync<RecommendationResponse>(cancellationToken: cancellationToken);
-            
+
             return (result?.ProductIds.Select(Guid.Parse).ToList() ?? new List<Guid>(), result?.Score / 100.0 ?? 0.5);
         }
         catch (Exception)
         {
-            // Fallback logic if Python service is unavailable
+
             return (products.Take(3).Select(p => p.Id).ToList(), 0.3);
         }
     }
@@ -62,22 +62,21 @@ public sealed class PythonAiClient : IPythonAiClient
     {
         try
         {
-            var response = await _httpClient.PostAsJsonAsync("http://localhost:8000/learn", feedbackData, cancellationToken);
+            var response = await _httpClient.PostAsJsonAsync("http:
             response.EnsureSuccessStatusCode();
-            
-            // Log success for debugging
+
             var result = await response.Content.ReadFromJsonAsync<Dictionary<string, object>>(cancellationToken: cancellationToken);
             if (result != null && result.ContainsKey("training_samples"))
             {
                 Console.WriteLine($"[PYTHON AI CLIENT] Feedback learned. Total training samples: {result["training_samples"]}");
             }
-            
+
             return true;
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[PYTHON AI CLIENT] Error sending feedback to Python AI: {ex.Message}");
-            Console.WriteLine($"[PYTHON AI CLIENT] Make sure Python AI service is running on http://localhost:8000");
+            Console.WriteLine($"[PYTHON AI CLIENT] Make sure Python AI service is running on http:
             return false;
         }
     }
@@ -89,7 +88,7 @@ public sealed class PythonAiClient : IPythonAiClient
         try
         {
             var requestBody = new { dataset = dataset };
-            var response = await _httpClient.PostAsJsonAsync("http://localhost:8000/train", requestBody, cancellationToken);
+            var response = await _httpClient.PostAsJsonAsync("http:
             response.EnsureSuccessStatusCode();
             return true;
         }
@@ -104,11 +103,11 @@ public sealed class PythonAiClient : IPythonAiClient
     {
         try
         {
-            var response = await _httpClient.GetAsync("http://localhost:8000/status", cancellationToken);
+            var response = await _httpClient.GetAsync("http:
             response.EnsureSuccessStatusCode();
-            
+
             var result = await response.Content.ReadFromJsonAsync<StatusResponse>(cancellationToken: cancellationToken);
-            
+
             if (result?.Learning != null)
             {
                 return new AiLearningStats
@@ -120,13 +119,74 @@ public sealed class PythonAiClient : IPythonAiClient
                     Status = result.Status ?? "unknown"
                 };
             }
-            
+
             return new AiLearningStats { Status = result?.Status ?? "unknown" };
         }
         catch (Exception)
         {
             return new AiLearningStats { Status = "unavailable" };
         }
+    }
+
+    public async Task<StylingRequestParseResult> ParseStylingRequestAsync(
+        string userMessage,
+        IReadOnlyCollection<string>? availableStyleTags = null,
+        IReadOnlyCollection<string>? availableTrendTags = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(userMessage))
+        {
+            return new StylingRequestParseResult();
+        }
+
+        try
+        {
+            var requestBody = new
+            {
+                message = userMessage,
+                availableStyleTags = availableStyleTags?.ToList() ?? new List<string>(),
+                availableTrendTags = availableTrendTags?.ToList() ?? new List<string>()
+            };
+
+            var response = await _httpClient.PostAsJsonAsync("http:
+            response.EnsureSuccessStatusCode();
+
+            var result = await response.Content.ReadFromJsonAsync<ParseResponse>(cancellationToken: cancellationToken);
+
+            if (result != null)
+            {
+                return new StylingRequestParseResult
+                {
+                    Colors = result.Colors ?? new List<string>(),
+                    StyleTags = result.StyleTags ?? new List<string>(),
+                    Categories = result.Categories ?? new List<string>(),
+                    Occasion = result.Occasion,
+                    Season = result.Season,
+                    Mood = result.Mood,
+                    Description = result.Description ?? userMessage
+                };
+            }
+
+            return new StylingRequestParseResult { Description = userMessage };
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[PYTHON AI CLIENT] Error parsing styling request: {ex.Message}");
+            Console.WriteLine($"[PYTHON AI CLIENT] Make sure Python AI service is running on http:
+
+            return new StylingRequestParseResult { Description = userMessage };
+        }
+    }
+
+    private class ParseResponse
+    {
+        public List<string>? Colors { get; set; }
+        public List<string>? StyleTags { get; set; }
+        public List<string>? Categories { get; set; }
+        public string? Occasion { get; set; }
+        public string? Season { get; set; }
+        public string? Mood { get; set; }
+        public string? Description { get; set; }
     }
 
     private class RecommendationResponse
@@ -145,9 +205,16 @@ public sealed class PythonAiClient : IPythonAiClient
 
     private class LearningStatsResponse
     {
+        [System.Text.Json.Serialization.JsonPropertyName("training_samples")]
         public int TrainingSamples { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("unique_users")]
         public int UniqueUsers { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("knowledge_base_size")]
         public int KnowledgeBaseSize { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("vectorizer_vocabulary_size")]
         public int VocabularySize { get; set; }
     }
 }

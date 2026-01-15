@@ -3,9 +3,6 @@ using System.Collections.Generic;
 
 namespace GFits.StylistAgent.Domain;
 
-/// <summary>
-/// Represents a single fashion product available for outfit composition.
-/// </summary>
 public sealed class Product
 {
     public Guid Id { get; }
@@ -18,7 +15,7 @@ public sealed class Product
     public IReadOnlyCollection<StyleTag> StyleTags { get; }
     public IReadOnlyCollection<TrendTag> TrendTags { get; }
 
-    #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
+    #pragma warning disable CS8618
     private Product() { }
     #pragma warning restore CS8618
 
@@ -40,7 +37,7 @@ public sealed class Product
         Category = string.IsNullOrWhiteSpace(category) ? throw new ArgumentException("Category is required.", nameof(category)) : category;
         ImageUrl = imageUrl;
 
-        var validatedColors = (colors ?? throw new ArgumentNullException(nameof(colors))) as IReadOnlyCollection<Color> 
+        var validatedColors = (colors ?? throw new ArgumentNullException(nameof(colors))) as IReadOnlyCollection<Color>
                               ?? new List<Color>(colors);
 
         if (validatedColors.Count == 0) throw new ArgumentException("At least one color is required.", nameof(colors));
@@ -54,6 +51,3 @@ public sealed class Product
                     ?? new List<TrendTag>(trendTags);
     }
 }
-
-
-

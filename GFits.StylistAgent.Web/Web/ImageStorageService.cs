@@ -6,9 +6,6 @@ using Microsoft.AspNetCore.Hosting;
 
 namespace GFits.StylistAgent.Web;
 
-/// <summary>
-/// Service for handling image uploads and storage.
-/// </summary>
 public sealed class ImageStorageService
 {
     private readonly string _imagesDirectory;
@@ -17,8 +14,7 @@ public sealed class ImageStorageService
     public ImageStorageService(IWebHostEnvironment environment)
     {
         _environment = environment ?? throw new ArgumentNullException(nameof(environment));
-        
-        // Determine web root path - prefer WebRootPath, fallback to ContentRootPath/wwwroot
+
         var webRoot = _environment.WebRootPath;
         if (string.IsNullOrWhiteSpace(webRoot))
         {
@@ -28,67 +24,82 @@ public sealed class ImageStorageService
                 Directory.CreateDirectory(webRoot);
             }
         }
-        
+
         _imagesDirectory = Path.Combine(webRoot, "images", "uploads");
-        
-        // Ensure directory exists
+
         if (!Directory.Exists(_imagesDirectory))
         {
             Directory.CreateDirectory(_imagesDirectory);
         }
     }
 
-    /// <summary>
-    /// Saves an uploaded image file and returns the relative URL path.
-    /// </summary>
     public async Task<string> SaveImageAsync(Stream imageStream, string fileName, CancellationToken cancellationToken = default)
     {
-        if (imageStream == null) throw new ArgumentNullException(nameof(imageStream));
-        if (string.IsNullOrWhiteSpace(fileName)) throw new ArgumentException("FileName is required.", nameof(fileName));
-
-        // Generate a unique filename to avoid conflicts
-        var fileExtension = Path.GetExtension(fileName);
-        if (string.IsNullOrWhiteSpace(fileExtension))
+        try
         {
-            fileExtension = ".jpg"; // Default extension
-        }
-        
-        var uniqueFileName = $"{Guid.NewGuid()}{fileExtension}";
-        
-        // Use the pre-calculated images directory
-        var fullPath = Path.Combine(_imagesDirectory, uniqueFileName);
+            Console.WriteLine($"[IMAGE STORAGE] SaveImageAsync called. FileName: {fileName}");
 
-        // Ensure directory exists (should already exist from constructor, but double-check)
-        var directory = Path.GetDirectoryName(fullPath);
-        if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            if (imageStream == null) throw new ArgumentNullException(nameof(imageStream));
+            if (string.IsNullOrWhiteSpace(fileName)) throw new ArgumentException("FileName is required.", nameof(fileName));
+
+            Console.WriteLine($"[IMAGE STORAGE] Images directory: {_imagesDirectory}");
+            Console.WriteLine($"[IMAGE STORAGE] Directory exists: {Directory.Exists(_imagesDirectory)}");
+
+            var fileExtension = Path.GetExtension(fileName);
+            if (string.IsNullOrWhiteSpace(fileExtension))
+            {
+                fileExtension = ".jpg";
+            }
+
+            var uniqueFileName = $"{Guid.NewGuid()}{fileExtension}";
+            Console.WriteLine($"[IMAGE STORAGE] Unique filename: {uniqueFileName}");
+
+            var fullPath = Path.Combine(_imagesDirectory, uniqueFileName);
+            Console.WriteLine($"[IMAGE STORAGE] Full path: {fullPath}");
+
+            var directory = Path.GetDirectoryName(fullPath);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
+                Console.WriteLine($"[IMAGE STORAGE] Creating directory: {directory}");
+                Directory.CreateDirectory(directory);
+            }
+
+            if (imageStream.CanSeek && imageStream.Position > 0)
+            {
+                Console.WriteLine($"[IMAGE STORAGE] Resetting stream position from {imageStream.Position} to 0");
+                imageStream.Position = 0;
+            }
+
+            Console.WriteLine($"[IMAGE STORAGE] Creating file stream...");
+
+            await using var fileStream = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None);
+            Console.WriteLine($"[IMAGE STORAGE] Copying stream to file...");
+            await imageStream.CopyToAsync(fileStream, cancellationToken).ConfigureAwait(false);
+            await fileStream.FlushAsync(cancellationToken).ConfigureAwait(false);
+            Console.WriteLine($"[IMAGE STORAGE] File saved successfully. Size: {fileStream.Length} bytes");
+
+            var relativePath = Path.Combine("images", "uploads", uniqueFileName);
+            var url = $"/{relativePath.Replace('\\', '/')}";
+            Console.WriteLine($"[IMAGE STORAGE] Returning URL: {url}");
+            return url;
+        }
+        catch (Exception ex)
         {
-            Directory.CreateDirectory(directory);
+            Console.WriteLine($"[IMAGE STORAGE] ERROR in SaveImageAsync: {ex.Message}");
+            Console.WriteLine($"[IMAGE STORAGE] Error type: {ex.GetType().Name}");
+            Console.WriteLine($"[IMAGE STORAGE] Stack trace: {ex.StackTrace}");
+            if (ex.InnerException != null)
+            {
+                Console.WriteLine($"[IMAGE STORAGE] Inner exception: {ex.InnerException.Message}");
+            }
+            throw;
         }
-
-        // Reset stream position in case it was already read (e.g., for preview)
-        if (imageStream.CanSeek && imageStream.Position > 0)
-        {
-            imageStream.Position = 0;
-        }
-
-        // Save the file
-        await using var fileStream = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None);
-        await imageStream.CopyToAsync(fileStream, cancellationToken).ConfigureAwait(false);
-        await fileStream.FlushAsync(cancellationToken).ConfigureAwait(false);
-
-        // Return relative URL path (e.g., "/images/uploads/guid.jpg")
-        var relativePath = Path.Combine("images", "uploads", uniqueFileName);
-        return $"/{relativePath.Replace('\\', '/')}";
     }
 
-    /// <summary>
-    /// Deletes an image file by its relative URL path.
-    /// </summary>
     public Task DeleteImageAsync(string imageUrl, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(imageUrl)) return Task.CompletedTask;
 
-        // Remove leading slash and convert to file path
         var relativePath = imageUrl.TrimStart('/');
         var fullPath = Path.Combine(_environment.WebRootPath ?? _environment.ContentRootPath, relativePath);
 
@@ -100,11 +111,10 @@ public sealed class ImageStorageService
             }
             catch
             {
-                // Ignore deletion errors (file might be in use)
+
             }
         }
 
         return Task.CompletedTask;
     }
 }
-

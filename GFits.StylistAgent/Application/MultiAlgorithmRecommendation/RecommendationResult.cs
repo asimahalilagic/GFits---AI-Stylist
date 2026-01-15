@@ -4,9 +4,6 @@ using GFits.StylistAgent.Domain;
 
 namespace GFits.StylistAgent.Application.MultiAlgorithmRecommendation;
 
-/// <summary>
-/// Result from a recommendation algorithm containing product scores and explanations.
-/// </summary>
 public sealed class RecommendationResult
 {
     public string AlgorithmName { get; }
@@ -21,9 +18,6 @@ public sealed class RecommendationResult
     }
 }
 
-/// <summary>
-/// Score and explanation for a single product from an algorithm.
-/// </summary>
 public sealed class ProductScore
 {
     public Guid ProductId { get; }
@@ -42,9 +36,6 @@ public sealed class ProductScore
     }
 }
 
-/// <summary>
-/// Comprehensive recommendation with explanations from all algorithms.
-/// </summary>
 public sealed class ComprehensiveRecommendation
 {
     public IReadOnlyList<Guid> RankedProductIds { get; }

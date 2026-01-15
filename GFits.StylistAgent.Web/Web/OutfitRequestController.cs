@@ -47,8 +47,7 @@ public sealed class OutfitRequestController : ControllerBase
         Guid requestId,
         CancellationToken cancellationToken)
     {
-        // Web layer responsibility: expose status endpoint
-        // Business logic (getting request) is in Application layer (QueueService)
+
         var request = await _queueService.GetByIdAsync(requestId, cancellationToken).ConfigureAwait(false);
 
         if (request is null)
@@ -74,6 +73,3 @@ public sealed record OutfitRequestBodyMeasurementsDto(
 public sealed record EnqueueOutfitRequestResponse(Guid RequestId, string Status);
 
 public sealed record OutfitRequestStatusResponse(Guid RequestId, string Status);
-
-
-

@@ -8,10 +8,6 @@ using Microsoft.Extensions.Logging;
 
 namespace GFits.StylistAgent.Application;
 
-/// <summary>
-/// Simulates the external environment for the GFits agent.
-/// This service acts as the 'Sense' source by populating the environment with stimuli (UserProfiles and OutfitRequests).
-/// </summary>
 public sealed class EnvironmentSimulator
 {
     private readonly IUserProfileRepository _userProfiles;
@@ -29,25 +25,20 @@ public sealed class EnvironmentSimulator
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
-    /// <summary>
-    /// Generates requests to maintain environmental stimuli for the agent.
-    /// This represents the 'World Change' in the Sense-Think-Act loop.
-    /// </summary>
     public async Task GenerateOutfitRequestsAsync(CancellationToken cancellationToken = default)
     {
-        // 1. Ensure we have users to generate requests for
+
         var users = await EnsureUsersExistAsync(5, cancellationToken);
-        
-        // 2. Generate a random request for one of the users
+
         var user = users[_random.Next(users.Count)];
-        
+
         _logger.LogInformation("Agent Environment [SENSE]: Generating new OutfitRequest stimuli for user {UserId}.", user.UserId);
-        
+
         var request = new OutfitRequest(
             Guid.NewGuid(),
             user.UserId,
             new BodyMeasurements(
-                user.BodyMeasurements.HeightCm + (_random.NextDouble() * 2 - 1), // Slight variance
+                user.BodyMeasurements.HeightCm + (_random.NextDouble() * 2 - 1),
                 user.BodyMeasurements.BustCm,
                 user.BodyMeasurements.WaistCm,
                 user.BodyMeasurements.HipsCm),
@@ -65,7 +56,7 @@ public sealed class EnvironmentSimulator
         {
             var userId = Guid.Parse($"00000000-0000-0000-0000-{i:D12}");
             var user = await _userProfiles.GetByIdAsync(userId, cancellationToken);
-            
+
             if (user == null)
             {
                 _logger.LogInformation("Agent Environment: Creating sample UserProfile {UserId}.", userId);

@@ -5,9 +5,6 @@ using System.Text.Json;
 
 namespace GFits.StylistAgent.Infrastructure;
 
-/// <summary>
-/// Entity Framework Core context for the stylist agent.
-/// </summary>
 public sealed class GFitsDbContext : DbContext
 {
     public GFitsDbContext(DbContextOptions<GFitsDbContext> options)
@@ -44,7 +41,7 @@ public sealed class GFitsDbContext : DbContext
         {
             builder.HasKey(p => p.Id);
             builder.Property(p => p.UserId).IsRequired();
-            builder.HasIndex(p => p.UserId); // Index for faster filtering by user
+            builder.HasIndex(p => p.UserId);
             builder.Property(p => p.Name).IsRequired().HasMaxLength(200);
             builder.Property(p => p.Brand).IsRequired().HasMaxLength(200);
             builder.Property(p => p.Category).IsRequired().HasMaxLength(100);
@@ -97,7 +94,6 @@ public sealed class GFitsDbContext : DbContext
                 bm.Property(b => b.HipsCm).IsRequired();
             });
 
-            // Configure optimistic concurrency token to support safe dequeue.
             builder.Property<byte[]>("RowVersion")
                 .IsRowVersion();
         });
@@ -202,7 +198,7 @@ public sealed class GFitsDbContext : DbContext
                    .IsRequired()
                    .HasConversion(v => v.ToString("O"), v => DateTimeOffset.Parse(v));
             builder.Property(u => u.LastLoginAt)
-                   .HasConversion(v => v.HasValue ? v.Value.ToString("O") : null, 
+                   .HasConversion(v => v.HasValue ? v.Value.ToString("O") : null,
                                  v => string.IsNullOrEmpty(v) ? null : DateTimeOffset.Parse(v));
         });
     }
@@ -219,7 +215,7 @@ public sealed class GFitsDbContext : DbContext
                    .IsRequired()
                    .HasConversion(v => v.ToString("O"), v => DateTimeOffset.Parse(v));
             builder.Property(o => o.LastWornAt)
-                   .HasConversion(v => v.HasValue ? v.Value.ToString("O") : null, 
+                   .HasConversion(v => v.HasValue ? v.Value.ToString("O") : null,
                                  v => string.IsNullOrEmpty(v) ? null : DateTimeOffset.Parse(v));
 
             builder.Property(o => o.ProductIds)
@@ -229,6 +225,3 @@ public sealed class GFitsDbContext : DbContext
         });
     }
 }
-
-
-

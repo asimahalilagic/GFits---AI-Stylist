@@ -7,10 +7,6 @@ using GFits.StylistAgent.Domain;
 
 namespace GFits.StylistAgent.Application.MultiAlgorithmRecommendation;
 
-/// <summary>
-/// Main service for generating recommendations using the multi-algorithm architecture.
-/// Ensures recommendations are only generated on explicit user interaction (never autonomously).
-/// </summary>
 public sealed class MultiAlgorithmRecommendationService
 {
     private readonly MultiAlgorithmRecommendationOrchestrator _orchestrator;
@@ -24,10 +20,6 @@ public sealed class MultiAlgorithmRecommendationService
         _productCatalog = productCatalog ?? throw new ArgumentNullException(nameof(productCatalog));
     }
 
-    /// <summary>
-    /// Generates recommendations for a specific product (Style This feature).
-    /// Only called on explicit user interaction - never autonomously.
-    /// </summary>
     public async Task<ComprehensiveRecommendation> RecommendForProductAsync(
         Guid productId,
         Guid userId,
@@ -47,10 +39,6 @@ public sealed class MultiAlgorithmRecommendationService
             cancellationToken);
     }
 
-    /// <summary>
-    /// Generates recommendations based on user preferences and context.
-    /// Only called on explicit user interaction - never autonomously.
-    /// </summary>
     public async Task<ComprehensiveRecommendation> RecommendFromPreferencesAsync(
         Guid userId,
         UserProfile userProfile,

@@ -6,3 +6,4 @@ pandas
 numpy
 sqlite3-api  # If needed for direct DB access, but we'll use API mostly.
 requests
+rapidfuzz

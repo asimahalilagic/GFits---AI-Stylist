@@ -1,8 +1,5 @@
 namespace GFits.StylistAgent.Domain;
 
-/// <summary>
-/// Lifecycle status of an outfit request.
-/// </summary>
 public enum OutfitRequestStatus
 {
     Queued = 0,
@@ -11,6 +8,3 @@ public enum OutfitRequestStatus
     Reviewed = 3,
     Failed = 4
 }
-
-
-

@@ -51,9 +51,6 @@ public sealed class OutfitsController : ControllerBase
         return userId;
     }
 
-    /// <summary>
-    /// Accepts a recommendation and saves it as an outfit.
-    /// </summary>
     [HttpPost("accept")]
     public async Task<ActionResult<OutfitDto>> AcceptRecommendation([FromBody] AcceptRecommendationRequest request, CancellationToken cancellationToken)
     {
@@ -68,7 +65,6 @@ public sealed class OutfitsController : ControllerBase
         {
             var userId = GetCurrentUserId();
 
-            // Verify products exist
             var allProducts = await _productCatalog.GetAvailableProductsAsync(userId, cancellationToken);
             var productIds = new List<Guid> { request.SeedProductId };
             productIds.AddRange(request.ProductIds);
@@ -81,7 +77,6 @@ public sealed class OutfitsController : ControllerBase
                 }
             }
 
-            // Create saved outfit
             var outfit = new SavedOutfit(
                 Guid.NewGuid(),
                 userId,
@@ -92,7 +87,6 @@ public sealed class OutfitsController : ControllerBase
 
             await _outfitRepository.SaveAsync(outfit, cancellationToken);
 
-            // Get products for response
             var products = productIds
                 .Select(id => allProducts.First(p => p.Id == id))
                 .ToList();
@@ -106,15 +100,17 @@ public sealed class OutfitsController : ControllerBase
                 SavedAt = outfit.SavedAt
             });
         }
+        catch (UnauthorizedAccessException)
+        {
+            return Unauthorized(new { message = "You must be logged in to save outfits." });
+        }
         catch (Exception ex)
         {
+            Console.WriteLine($"[OUTFITS] Error saving outfit: {ex.Message}");
             return StatusCode(500, new { message = $"Error saving outfit: {ex.Message}" });
         }
     }
 
-    /// <summary>
-    /// Gets all saved outfits for the current user.
-    /// </summary>
     [HttpGet]
     public async Task<ActionResult<IEnumerable<OutfitDto>>> GetMyOutfits(CancellationToken cancellationToken)
     {
@@ -137,7 +133,7 @@ public sealed class OutfitsController : ControllerBase
 
                 if (products.Count > 0)
                 {
-                    var seedProduct = products.FirstOrDefault(p => p.Id == outfit.SeedProductId) 
+                    var seedProduct = products.FirstOrDefault(p => p.Id == outfit.SeedProductId)
                         ?? products.First();
 
                     outfitDtos.Add(new OutfitDto
@@ -154,15 +150,18 @@ public sealed class OutfitsController : ControllerBase
 
             return Ok(outfitDtos);
         }
+        catch (UnauthorizedAccessException)
+        {
+            return Unauthorized(new { message = "You must be logged in to view outfits." });
+        }
         catch (Exception ex)
         {
+            Console.WriteLine($"[OUTFITS] Error retrieving outfits: {ex.Message}");
+            Console.WriteLine($"[OUTFITS] Stack trace: {ex.StackTrace}");
             return StatusCode(500, new { message = $"Error retrieving outfits: {ex.Message}" });
         }
     }
 
-    /// <summary>
-    /// Gets a specific outfit by ID.
-    /// </summary>
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<OutfitDto>> GetOutfit(Guid id, CancellationToken cancellationToken)
     {
@@ -199,15 +198,17 @@ public sealed class OutfitsController : ControllerBase
                 LastWornAt = outfit.LastWornAt
             });
         }
+        catch (UnauthorizedAccessException)
+        {
+            return Unauthorized(new { message = "You must be logged in to view outfits." });
+        }
         catch (Exception ex)
         {
+            Console.WriteLine($"[OUTFITS] Error retrieving outfit: {ex.Message}");
             return StatusCode(500, new { message = $"Error retrieving outfit: {ex.Message}" });
         }
     }
 
-    /// <summary>
-    /// Deletes a saved outfit.
-    /// </summary>
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteOutfit(Guid id, CancellationToken cancellationToken)
     {
@@ -225,15 +226,17 @@ public sealed class OutfitsController : ControllerBase
             await _outfitRepository.DeleteAsync(id, cancellationToken);
             return NoContent();
         }
+        catch (UnauthorizedAccessException)
+        {
+            return Unauthorized(new { message = "You must be logged in to delete outfits." });
+        }
         catch (Exception ex)
         {
+            Console.WriteLine($"[OUTFITS] Error deleting outfit: {ex.Message}");
             return StatusCode(500, new { message = $"Error deleting outfit: {ex.Message}" });
         }
     }
 
-    /// <summary>
-    /// Confirms an outfit (marks as worn) and saves to history.
-    /// </summary>
     [HttpPost("{id:guid}/confirm")]
     public async Task<IActionResult> ConfirmOutfit(Guid id, CancellationToken cancellationToken)
     {
@@ -248,14 +251,11 @@ public sealed class OutfitsController : ControllerBase
             if (outfit.UserId != userId)
                 return Forbid();
 
-            // Mark as worn
             outfit.MarkAsWorn();
             await _outfitRepository.SaveAsync(outfit, cancellationToken);
 
-            // Automatically create feedback for AI learning
-            // Ensure we have a valid OutfitRecommendation ID for feedback
             Guid recommendationId;
-            
+
             if (outfit.RecommendationId.HasValue)
             {
                 var existingRecommendation = await _recommendationRepository.GetByIdAsync(outfit.RecommendationId.Value, cancellationToken);
@@ -272,24 +272,23 @@ public sealed class OutfitsController : ControllerBase
             {
                 recommendationId = await EnsureRecommendationExistsAsync(outfit, cancellationToken);
             }
-            
+
             var feedback = new UserFeedback(
                 Guid.NewGuid(),
                 recommendationId,
                 userId,
                 FeedbackType.Worn,
-                5, // High rating for confirmed outfits
+                5,
                 "Outfit confirmed and worn",
                 DateTimeOffset.UtcNow);
 
-            // LearningService already saves the feedback, so we don't need to save it separately
             try
             {
                 await _learningService.LearnFromFeedbackAsync(feedback, cancellationToken);
             }
             catch (Exception learnEx)
             {
-                // If learning fails, still save the feedback manually
+
                 Console.WriteLine($"[OUTFITS CONTROLLER] Learning failed in ConfirmOutfit: {learnEx.Message}");
                 try
                 {
@@ -303,15 +302,17 @@ public sealed class OutfitsController : ControllerBase
 
             return Ok(new { message = "Outfit confirmed and saved to history." });
         }
+        catch (UnauthorizedAccessException)
+        {
+            return Unauthorized(new { message = "You must be logged in to confirm outfits." });
+        }
         catch (Exception ex)
         {
+            Console.WriteLine($"[OUTFITS] Error confirming outfit: {ex.Message}");
             return StatusCode(500, new { message = $"Error confirming outfit: {ex.Message}" });
         }
     }
 
-    /// <summary>
-    /// Submits feedback for an outfit (for AI learning).
-    /// </summary>
     [HttpPost("{id:guid}/feedback")]
     public async Task<IActionResult> SubmitFeedback(Guid id, [FromBody] OutfitFeedbackRequest request, CancellationToken cancellationToken)
     {
@@ -331,20 +332,17 @@ public sealed class OutfitsController : ControllerBase
             if (outfit.UserId != userId)
                 return Forbid();
 
-            // Parse FeedbackType from string (for frontend compatibility)
             FeedbackType feedbackType;
             if (!Enum.TryParse<FeedbackType>(request.FeedbackType, ignoreCase: true, out feedbackType))
             {
                 return BadRequest(new { message = $"Invalid feedback type: {request.FeedbackType}. Valid values: Liked, Disliked, Purchased, Worn" });
             }
 
-            // Ensure we have a valid OutfitRecommendation ID for feedback
-            // If the outfit doesn't have a RecommendationId, we need to create one or use an existing one
             Guid recommendationId;
-            
+
             if (outfit.RecommendationId.HasValue)
             {
-                // Check if the recommendation exists
+
                 var existingRecommendation = await _recommendationRepository.GetByIdAsync(outfit.RecommendationId.Value, cancellationToken);
                 if (existingRecommendation != null)
                 {
@@ -352,16 +350,16 @@ public sealed class OutfitsController : ControllerBase
                 }
                 else
                 {
-                    // Recommendation ID exists but recommendation doesn't - create a new one
+
                     recommendationId = await EnsureRecommendationExistsAsync(outfit, cancellationToken);
                 }
             }
             else
             {
-                // No recommendation ID - create a new one for this outfit
+
                 recommendationId = await EnsureRecommendationExistsAsync(outfit, cancellationToken);
             }
-            
+
             var feedback = new UserFeedback(
                 Guid.NewGuid(),
                 recommendationId,
@@ -371,21 +369,23 @@ public sealed class OutfitsController : ControllerBase
                 request.Comment,
                 DateTimeOffset.UtcNow);
 
-            // LearningService.SaveAsync already saves the feedback, so we don't need to save it separately
-            // Trigger AI learning (this will also save the feedback)
             try
             {
                 await _learningService.LearnFromFeedbackAsync(feedback, cancellationToken);
             }
             catch (Exception learnEx)
             {
-                // If learning fails, still save the feedback manually
+
                 Console.WriteLine($"[OUTFITS CONTROLLER] Learning failed: {learnEx.Message}");
                 await _feedbackRepository.SaveAsync(feedback, cancellationToken);
-                // Don't rethrow - feedback is saved, learning can fail silently
+
             }
 
             return Ok(new { message = "Feedback submitted successfully." });
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Unauthorized(new { message = "You must be logged in to submit feedback." });
         }
         catch (Exception ex)
         {
@@ -395,46 +395,38 @@ public sealed class OutfitsController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// Ensures an OutfitRecommendation exists for the given outfit.
-    /// Creates one if it doesn't exist, using the outfit's product IDs.
-    /// </summary>
     private async Task<Guid> EnsureRecommendationExistsAsync(SavedOutfit outfit, CancellationToken cancellationToken)
     {
-        // Check if a recommendation with the outfit's ID already exists
+
         var existingRecommendation = await _recommendationRepository.GetByIdAsync(outfit.Id, cancellationToken);
         if (existingRecommendation != null)
         {
             return existingRecommendation.Id;
         }
 
-        // Create a new OutfitRequest for this outfit (required for OutfitRecommendation)
         var outfitRequest = new OutfitRequest(
             Guid.NewGuid(),
             outfit.UserId,
-            new BodyMeasurements(175, 95, 80, 95), // Default measurements
+            new BodyMeasurements(175, 95, 80, 95),
             $"User-created outfit: {outfit.Name ?? "Untitled"}",
             outfit.SavedAt);
 
-        // Save the request to the database
         await _requestQueue.EnqueueAsync(outfitRequest, cancellationToken);
-        
-        // Get primary colors from the seed product
+
         var userId = GetCurrentUserId();
         var seedProduct = await _productCatalog.GetProductByIdAsync(outfit.SeedProductId, userId, cancellationToken);
         var primaryColors = seedProduct?.Colors ?? Array.Empty<Color>();
 
-        // Create the recommendation with the valid OutfitRequestId
         var recommendation = new OutfitRecommendation(
-            outfit.Id, // Use outfit ID as recommendation ID for consistency
+            outfit.Id,
             outfitRequest.Id,
             outfit.ProductIds,
             primaryColors,
-            0.75, // Default score for user-created outfits
+            0.75,
             outfit.SavedAt);
 
         await _recommendationRepository.SaveAsync(recommendation, cancellationToken);
-        
+
         return recommendation.Id;
     }
 
@@ -461,7 +453,7 @@ public record AcceptRecommendationRequest(
     string? Name = null);
 
 public record OutfitFeedbackRequest(
-    string FeedbackType, // Accept string for frontend compatibility, will parse to enum
+    string FeedbackType,
     int Rating,
     string? Comment = null);
 

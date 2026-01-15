@@ -6,9 +6,6 @@ using GFits.StylistAgent.Domain;
 
 namespace GFits.StylistAgent.Application;
 
-/// <summary>
-/// Orchestrates operations on the user's wardrobe.
-/// </summary>
 public sealed class WardrobeService
 {
     private readonly IWardrobeRepository _wardrobeRepository;

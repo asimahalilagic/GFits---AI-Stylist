@@ -19,11 +19,13 @@ class RecommendationRequest(BaseModel):
     products: List[dict]
     seedProductId: Optional[str] = None
 
+class ParseRequest(BaseModel):
+    message: str
+    availableStyleTags: Optional[List[str]] = None
+    availableTrendTags: Optional[List[str]] = None
+
 @app.post("/recommend")
 async def generate_recommendation(request: RecommendationRequest):
-    """
-    Endpoint for the .NET backend to trigger the AI 'Think' process.
-    """
     product_ids, score = agent.think(request.preferences, request.products, request.seedProductId)
     return {
         "productIds": product_ids,
@@ -33,10 +35,6 @@ async def generate_recommendation(request: RecommendationRequest):
 
 @app.post("/learn")
 async def learn_from_feedback(feedback: dict = Body(...)):
-    """
-    Endpoint for learning from user feedback.
-    Accepts feedback data for incremental learning.
-    """
     agent.learn(feedback)
     return {
         "status": "learned",
@@ -46,10 +44,6 @@ async def learn_from_feedback(feedback: dict = Body(...)):
 
 @app.post("/train")
 async def train_from_dataset(dataset: dict = Body(...)):
-    """
-    Endpoint for batch training from a dataset.
-    Accepts a complete dataset for training.
-    """
     dataset_list = dataset.get('dataset', [])
     agent.train_from_dataset(dataset_list)
     stats = agent.get_learning_stats()
@@ -58,6 +52,15 @@ async def train_from_dataset(dataset: dict = Body(...)):
         "stats": stats,
         "message": f"Trained on {len(dataset_list)} samples"
     }
+
+@app.post("/parse")
+async def parse_styling_request(request: ParseRequest):
+    result = agent.parse_styling_request(
+        request.message,
+        request.availableStyleTags,
+        request.availableTrendTags
+    )
+    return result
 
 @app.get("/status")
 def get_status():

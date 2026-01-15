@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 
-const API_BASE = 'http://localhost:5019/api';
+const API_BASE = 'http:
 
 interface AuthProps {
     onAuthSuccess: (token: string, user: any) => void;
@@ -24,7 +24,7 @@ export const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onClose }) => {
         try {
             const endpoint = isSignUp ? 'signup' : 'signin';
             console.log(`[FRONTEND AUTH] Attempting ${endpoint} for email: ${email}`);
-            
+
             const response = await axios.post(`${API_BASE}/auth/${endpoint}`, {
                 email: email.trim(),
                 password,
@@ -34,7 +34,7 @@ export const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onClose }) => {
             console.log(`[FRONTEND AUTH] ${endpoint} response:`, response.data);
 
             const { token, userId, email: userEmail, name: userName } = response.data;
-            
+
             if (!token || !userId) {
                 throw new Error('Invalid response from server');
             }
@@ -42,7 +42,7 @@ export const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onClose }) => {
             localStorage.setItem('token', token);
             localStorage.setItem('userId', userId);
             console.log(`[FRONTEND AUTH] Token and userId saved to localStorage`);
-            
+
             onAuthSuccess(token, { userId, email: userEmail, name: userName });
             onClose();
         } catch (err: any) {
@@ -52,11 +52,10 @@ export const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onClose }) => {
             console.error(`[FRONTEND AUTH] Response status:`, err.response?.status);
             console.error(`[FRONTEND AUTH] Response data:`, err.response?.data);
             console.error(`[FRONTEND AUTH] Request URL:`, `${API_BASE}/auth/${isSignUp ? 'signup' : 'signin'}`);
-            
-            // Better error messages for network errors
+
             let errorMessage = '';
             if (err.code === 'ERR_NETWORK' || err.message?.includes('Network Error') || err.message?.includes('Failed to fetch')) {
-                errorMessage = 'Network error: Cannot connect to server. Please check if backend is running on http://localhost:5019';
+                errorMessage = 'Network error: Cannot connect to server. Please check if backend is running on http:
             } else if (err.response?.status === 401) {
                 errorMessage = 'Invalid email or password.';
             } else if (err.response?.status === 500) {
@@ -66,7 +65,7 @@ export const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onClose }) => {
             } else {
                 errorMessage = err.message || `Failed to ${isSignUp ? 'sign up' : 'sign in'}`;
             }
-            
+
             setError(errorMessage);
         } finally {
             setLoading(false);
@@ -77,14 +76,14 @@ export const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onClose }) => {
         <div style={overlayStyle} onClick={onClose}>
             <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                    <h2 style={{ margin: 0, fontSize: '18px', color: '#00ffcc' }}>
+                    <h2 style={{ margin: 0, fontSize: '24px', color: '#FFB6C1', fontWeight: 'bold' }}>
                         {isSignUp ? 'SIGN UP' : 'SIGN IN'}
                     </h2>
                     <button onClick={onClose} style={closeButtonStyle}>✕</button>
                 </div>
 
                 {error && (
-                    <div style={{ padding: '10px', background: '#2a0000', border: '1px solid #ff4444', borderRadius: '4px', marginBottom: '15px', color: '#ff6666', fontSize: '12px' }}>
+                    <div style={{ padding: '12px', background: 'linear-gradient(135deg, #FFE4E1 0%, #FFD1DC 100%)', border: '2px solid #FFB6C1', borderRadius: '15px', marginBottom: '15px', color: '#FFB6C1', fontSize: '13px', fontWeight: '500' }}>
                         {error}
                     </div>
                 )}
@@ -92,7 +91,7 @@ export const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onClose }) => {
                 <form onSubmit={handleSubmit}>
                     {isSignUp && (
                         <div style={{ marginBottom: '15px' }}>
-                            <label style={{ display: 'block', fontSize: '11px', color: '#888', marginBottom: '5px' }}>Name</label>
+                            <label style={{ display: 'block', fontSize: '12px', color: '#FFB6C1', marginBottom: '6px', fontWeight: '500' }}>Name</label>
                             <input
                                 type="text"
                                 value={name}
@@ -104,7 +103,7 @@ export const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onClose }) => {
                     )}
 
                     <div style={{ marginBottom: '15px' }}>
-                        <label style={{ display: 'block', fontSize: '11px', color: '#888', marginBottom: '5px' }}>Email</label>
+                        <label style={{ display: 'block', fontSize: '12px', color: '#FFB6C1', marginBottom: '6px', fontWeight: '500' }}>Email</label>
                         <input
                             type="email"
                             value={email}
@@ -116,7 +115,7 @@ export const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onClose }) => {
                     </div>
 
                     <div style={{ marginBottom: '20px' }}>
-                        <label style={{ display: 'block', fontSize: '11px', color: '#888', marginBottom: '5px' }}>Password</label>
+                        <label style={{ display: 'block', fontSize: '12px', color: '#FFB6C1', marginBottom: '6px', fontWeight: '500' }}>Password</label>
                         <input
                             type="password"
                             value={password}
@@ -133,7 +132,7 @@ export const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onClose }) => {
                     </button>
                 </form>
 
-                <div style={{ marginTop: '20px', textAlign: 'center', fontSize: '11px', color: '#666' }}>
+                <div style={{ marginTop: '20px', textAlign: 'center', fontSize: '12px', color: '#8B6F7E' }}>
                     {isSignUp ? (
                         <>
                             Already have an account?{' '}
@@ -161,7 +160,8 @@ const overlayStyle: React.CSSProperties = {
     left: 0,
     right: 0,
     bottom: 0,
-    background: 'rgba(0, 0, 0, 0.8)',
+    background: 'rgba(255, 182, 193, 0.7)',
+    backdropFilter: 'blur(5px)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -170,54 +170,63 @@ const overlayStyle: React.CSSProperties = {
 };
 
 const modalStyle: React.CSSProperties = {
-    background: '#111',
-    border: '1px solid #333',
-    borderRadius: '12px',
-    padding: '25px',
+    background: 'linear-gradient(135deg, #fff 0%, #FFE4E1 100%)',
+    border: '3px solid #FFB6C1',
+    borderRadius: '25px',
+    padding: '30px',
     width: '100%',
     maxWidth: '400px',
-    boxShadow: '0 10px 40px rgba(0, 255, 204, 0.1)'
+    boxShadow: '0 15px 50px rgba(255, 105, 180, 0.4)'
 };
 
 const inputStyle: React.CSSProperties = {
     width: '100%',
-    padding: '10px',
-    background: '#1a1a1a',
-    border: '1px solid #333',
-    borderRadius: '6px',
-    color: '#fff',
-    fontSize: '12px',
-    boxSizing: 'border-box'
+    padding: '12px 16px',
+    background: '#fff',
+    border: '2px solid #FFB6C1',
+    borderRadius: '20px',
+    color: '#8B6F7E',
+    fontSize: '13px',
+    boxSizing: 'border-box',
+    boxShadow: '0 2px 8px rgba(255, 182, 193, 0.2)',
+    outline: 'none',
+    transition: 'all 0.3s ease'
 };
 
 const submitButtonStyle: React.CSSProperties = {
     width: '100%',
-    padding: '12px',
-    background: '#00ffcc',
-    color: '#000',
+    padding: '14px',
+    background: 'linear-gradient(135deg, #FFB6C1 0%, #FFC0CB 100%)',
+    color: '#fff',
     border: 'none',
-    borderRadius: '6px',
-    fontSize: '12px',
+    borderRadius: '25px',
+    fontSize: '14px',
     fontWeight: 'bold',
     cursor: 'pointer',
-    transition: 'all 0.2s ease'
+    transition: 'all 0.3s ease',
+    boxShadow: '0 4px 15px rgba(255, 105, 180, 0.4)'
 };
 
 const closeButtonStyle: React.CSSProperties = {
-    background: 'transparent',
-    border: '1px solid #333',
-    color: '#888',
-    padding: '5px 10px',
-    borderRadius: '4px',
+    background: 'linear-gradient(135deg, #FFB6C1 0%, #FFC0CB 100%)',
+    border: '2px solid #FFB6C1',
+    color: '#8B6F7E',
+    padding: '8px 14px',
+    borderRadius: '20px',
     cursor: 'pointer',
-    fontSize: '14px'
+    fontSize: '16px',
+    fontWeight: 'bold',
+    boxShadow: '0 2px 8px rgba(255, 105, 180, 0.3)',
+    transition: 'all 0.3s ease'
 };
 
 const linkButtonStyle: React.CSSProperties = {
     background: 'transparent',
     border: 'none',
-    color: '#00ffcc',
+    color: '#FFB6C1',
     cursor: 'pointer',
     textDecoration: 'underline',
-    fontSize: '11px'
+    fontSize: '12px',
+    fontWeight: 'bold',
+    transition: 'all 0.3s ease'
 };

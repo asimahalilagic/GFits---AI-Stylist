@@ -3,9 +3,6 @@ using System.Collections.Generic;
 
 namespace GFits.StylistAgent.Domain;
 
-/// <summary>
-/// Represents a concrete outfit recommendation for a given request.
-/// </summary>
 public sealed class OutfitRecommendation
 {
     public Guid Id { get; }
@@ -15,7 +12,7 @@ public sealed class OutfitRecommendation
     public double Score { get; }
     public DateTimeOffset CreatedAt { get; }
 
-    #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
+    #pragma warning disable CS8618
     private OutfitRecommendation() { }
     #pragma warning restore CS8618
 
@@ -66,6 +63,3 @@ public sealed class OutfitRecommendation
         CreatedAt = createdAt;
     }
 }
-
-
-

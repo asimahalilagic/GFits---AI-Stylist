@@ -8,9 +8,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace GFits.StylistAgent.Web.Controllers;
 
-/// <summary>
-/// Controller for batch processing outfit requests.
-/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 public sealed class BatchProcessingController : ControllerBase
@@ -29,28 +26,22 @@ public sealed class BatchProcessingController : ControllerBase
         _queue = queue ?? throw new ArgumentNullException(nameof(queue));
     }
 
-    /// <summary>
-    /// Processes all queued OutfitRequests in the database.
-    /// Ensures products are imported first, then processes each request one by one.
-    /// </summary>
     [HttpPost("process-all-queued")]
     public async Task<ActionResult<BatchProcessingResult>> ProcessAllQueuedAsync(CancellationToken cancellationToken)
     {
-        // Products are added manually only - no automatic import
 
         var results = new List<StylingTickResult>();
         var errors = new List<string>();
 
-        // Process requests until queue is empty (business logic is in runner, not here)
         while (true)
         {
             try
             {
                 var tickResult = await _runner.StepAsync(cancellationToken).ConfigureAwait(false);
-                
+
                 if (tickResult is null)
                 {
-                    // No more queued requests (runner returned null = no work)
+
                     break;
                 }
 
@@ -59,18 +50,17 @@ public sealed class BatchProcessingController : ControllerBase
             catch (Exception ex)
             {
                 errors.Add($"Error processing request: {ex.Message}");
-                // Continue processing other requests
+
             }
         }
 
-        // Use EnvironmentMonitoringService instead of direct dbContext access
         var queuedCount = await _environmentMonitor.GetQueuedCountAsync(cancellationToken).ConfigureAwait(false);
 
         return Ok(new BatchProcessingResult
         {
             ProcessedCount = results.Count,
             RemainingQueuedCount = queuedCount,
-            TotalProcessedCount = results.Count, // Simplified - actual processed count would require additional service
+            TotalProcessedCount = results.Count,
             Errors = errors,
             Results = results.Select(r => new TickResultDto
             {
@@ -83,14 +73,10 @@ public sealed class BatchProcessingController : ControllerBase
         });
     }
 
-    /// <summary>
-    /// Gets the count of queued requests.
-    /// Web layer responsibility: expose monitoring endpoint.
-    /// </summary>
     [HttpGet("queued-count")]
     public async Task<ActionResult<int>> GetQueuedCountAsync(CancellationToken cancellationToken)
     {
-        // Use EnvironmentMonitoringService instead of direct dbContext access
+
         var count = await _environmentMonitor.GetQueuedCountAsync(cancellationToken).ConfigureAwait(false);
         return Ok(count);
     }
@@ -113,4 +99,3 @@ public sealed class TickResultDto
     public double Score { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }
-

@@ -9,9 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GFits.StylistAgent.Infrastructure;
 
-/// <summary>
-/// EF Core-based saved outfit repository.
-/// </summary>
 public sealed class EfSavedOutfitRepository : ISavedOutfitRepository
 {
     private readonly GFitsDbContext _dbContext;

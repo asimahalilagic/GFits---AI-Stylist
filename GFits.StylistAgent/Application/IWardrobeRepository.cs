@@ -6,9 +6,6 @@ using GFits.StylistAgent.Domain;
 
 namespace GFits.StylistAgent.Application;
 
-/// <summary>
-/// Repository for managing wardrobe items.
-/// </summary>
 public interface IWardrobeRepository
 {
     Task<WardrobeItem?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);

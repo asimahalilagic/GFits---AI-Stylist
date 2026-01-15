@@ -1,7 +1,7 @@
 import React from 'react';
 import axios from 'axios';
 
-const API_BASE = 'http://localhost:5019/api';
+const API_BASE = 'http:
 
 interface StyleRecommendationsProps {
     productId: string;
@@ -20,25 +20,24 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
     const [feedbackComment, setFeedbackComment] = React.useState('');
     const [feedbackType, setFeedbackType] = React.useState<'Liked' | 'Disliked' | 'Purchased' | 'Worn'>('Liked');
     const [submittingFeedback, setSubmittingFeedback] = React.useState(false);
-    const [selectedProducts, setSelectedProducts] = React.useState<Set<string>>(new Set()); // Track selected products
+    const [selectedProducts, setSelectedProducts] = React.useState<Set<string>>(new Set());
 
     React.useEffect(() => {
         const fetchRecommendations = async () => {
             try {
                 setLoading(true);
                 setError(null);
-                setSelectedProducts(new Set()); // Reset selections when fetching new recommendations
-                
-                // Get token from localStorage
+                setSelectedProducts(new Set());
+
                 const token = localStorage.getItem('token');
                 if (!token) {
                     setError('You must be logged in to get styling recommendations. Please sign in first.');
                     setLoading(false);
                     return;
                 }
-                
+
                 const response = await axios.post(
-                    `${API_BASE}/products/${productId}/style-this`, 
+                    `${API_BASE}/products/${productId}/style-this`,
                     {},
                     {
                         headers: {
@@ -69,9 +68,9 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
         return (
             <div style={overlayStyle}>
                 <div style={modalStyle}>
-                    <div style={{ textAlign: 'center', padding: '40px', color: '#888' }}>
-                        <div style={{ fontSize: '14px', marginBottom: '10px' }}>AI AGENT ANALYZING...</div>
-                        <div style={{ fontSize: '10px', color: '#555' }}>Finding perfect matches...</div>
+                    <div style={{ textAlign: 'center', padding: '40px', color: '#FFB6C1' }}>
+                        <div style={{ fontSize: '18px', marginBottom: '10px', fontWeight: 'bold' }}>AI AGENT ANALYZING...</div>
+                        <div style={{ fontSize: '13px', color: '#FFB6C1', fontWeight: '500' }}>Finding perfect matches...</div>
                     </div>
                 </div>
             </div>
@@ -83,8 +82,8 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
             <div style={overlayStyle}>
                 <div style={modalStyle}>
                     <div style={{ padding: '20px' }}>
-                        <h3 style={{ color: '#ff4444', marginBottom: '10px' }}>Error</h3>
-                        <p style={{ color: '#888', fontSize: '12px' }}>{error}</p>
+                        <h3 style={{ color: '#FFB6C1', marginBottom: '10px', fontWeight: 'bold' }}>Error</h3>
+                        <p style={{ color: '#8B6F7E', fontSize: '13px', fontWeight: '500' }}>{error}</p>
                         <button onClick={onClose} style={closeButtonStyle}>Close</button>
                     </div>
                 </div>
@@ -95,30 +94,30 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
     return (
         <div style={overlayStyle} onClick={onClose}>
             <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', paddingBottom: '15px', borderBottom: '1px solid #333' }}>
-                    <h2 style={{ margin: 0, fontSize: '18px', color: '#00ffcc' }}>STYLE THIS</h2>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', paddingBottom: '15px', borderBottom: '2px solid #FFB6C1', background: 'linear-gradient(135deg, #FFC0CB 0%, #FFB6C1 100%)', padding: '20px', borderRadius: '25px 25px 0 0', margin: '-25px -25px 20px -25px' }}>
+                    <h2 style={{ margin: 0, fontSize: '22px', color: '#FFB6C1', fontWeight: 'bold' }}>STYLE THIS</h2>
                     <button onClick={onClose} style={closeButtonStyle}>✕</button>
                 </div>
 
                 {seedProduct && (
                     <div style={{ marginBottom: '30px' }}>
-                        <div style={{ fontSize: '12px', color: '#888', marginBottom: '10px' }}>SELECTED ITEM</div>
-                        <div style={{ display: 'flex', gap: '15px', alignItems: 'center', background: '#1a1a1a', padding: '15px', borderRadius: '8px' }}>
+                        <div style={{ fontSize: '13px', color: '#FFB6C1', marginBottom: '10px', fontWeight: 'bold' }}>SELECTED ITEM</div>
+                        <div style={{ display: 'flex', gap: '15px', alignItems: 'center', background: 'linear-gradient(135deg, #fff 0%, #FFE4E1 100%)', padding: '18px', borderRadius: '20px', border: '2px solid #FFB6C1', boxShadow: '0 4px 12px rgba(255, 182, 193, 0.2)' }}>
                             {seedProduct.imageUrl && (
-                                <img 
-                                    src={seedProduct.imageUrl.startsWith('http://') || seedProduct.imageUrl.startsWith('https://') 
-                                        ? seedProduct.imageUrl 
-                                        : `http://localhost:5019${seedProduct.imageUrl}`}
+                                <img
+                                    src={seedProduct.imageUrl.startsWith('http:
+                                        ? seedProduct.imageUrl
+                                        : `http:
                                     alt={seedProduct.name}
                                     style={{ width: '100px', height: '120px', objectFit: 'cover', borderRadius: '4px' }}
                                 />
                             )}
                             <div style={{ flex: 1 }}>
-                                <div style={{ fontSize: '14px', fontWeight: 'bold', marginBottom: '5px' }}>{seedProduct.name}</div>
-                                <div style={{ fontSize: '11px', color: '#00ffcc', marginBottom: '8px' }}>{seedProduct.brand} • {seedProduct.category}</div>
+                                <div style={{ fontSize: '15px', fontWeight: 'bold', marginBottom: '5px', color: '#FFB6C1' }}>{seedProduct.name}</div>
+                                <div style={{ fontSize: '12px', color: '#FFB6C1', marginBottom: '8px', fontWeight: '500' }}>{seedProduct.brand} • {seedProduct.category}</div>
                                 <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
                                     {seedProduct.colors?.map((c: string, idx: number) => (
-                                        <span key={idx} style={{ fontSize: '9px', padding: '2px 6px', background: '#222', color: '#888', borderRadius: '10px', border: '1px solid #333' }}>
+                                        <span key={idx} style={{ fontSize: '10px', padding: '4px 10px', background: 'linear-gradient(135deg, #FFB6C1 0%, #FFC0CB 100%)', color: '#8B6F7E', borderRadius: '15px', border: '1px solid #FFB6C1', fontWeight: '500' }}>
                                             {c}
                                         </span>
                                     ))}
@@ -129,10 +128,10 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
                 )}
 
                 <div style={{ marginBottom: '15px' }}>
-                    <div style={{ fontSize: '12px', color: '#888', marginBottom: '15px' }}>RECOMMENDED MATCHES</div>
+                    <div style={{ fontSize: '14px', color: '#FFB6C1', marginBottom: '15px', fontWeight: 'bold' }}>RECOMMENDED MATCHES</div>
                     {recommendations.length === 0 ? (
-                        <div style={{ textAlign: 'center', padding: '40px', color: '#888', fontSize: '12px' }}>
-                            No recommendations found. Try a different product.
+                        <div style={{ textAlign: 'center', padding: '40px', color: '#FFB6C1', fontSize: '14px', fontWeight: '500' }}>
+                             No recommendations found. Try a different product.
                         </div>
                     ) : (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '15px' }}>
@@ -140,12 +139,12 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
                                 const productId = product.id || product.Id;
                                 const isSelected = selectedProducts.has(productId);
                                 return (
-                                    <div 
-                                        key={productId} 
+                                    <div
+                                        key={productId}
                                         style={{
                                             ...recommendationCardStyle,
-                                            border: isSelected ? '2px solid #00ffcc' : '1px solid #333',
-                                            background: isSelected ? '#1a2a1a' : '#1a1a1a',
+                                            border: isSelected ? '3px solid #FFB6C1' : '2px solid #FFB6C1',
+                                            background: isSelected ? 'linear-gradient(135deg, #FFB6C1 0%, #FFC0CB 100%)' : 'linear-gradient(135deg, #fff 0%, #FFE4E1 100%)',
                                             cursor: 'pointer',
                                             position: 'relative',
                                             transition: 'all 0.2s ease'
@@ -160,15 +159,15 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
                                             setSelectedProducts(newSelected);
                                         }}
                                     >
-                                        {/* Checkbox indicator */}
+                                        {}
                                         <div style={{
                                             position: 'absolute',
                                             top: '8px',
                                             right: '8px',
                                             width: '24px',
                                             height: '24px',
-                                            background: isSelected ? '#00ffcc' : 'rgba(0,0,0,0.5)',
-                                            border: '2px solid #00ffcc',
+                                            background: isSelected ? '#FFB6C1' : 'rgba(255, 182, 193, 0.5)',
+                                            border: '2px solid #FFB6C1',
                                             borderRadius: '4px',
                                             display: 'flex',
                                             alignItems: 'center',
@@ -176,16 +175,16 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
                                             zIndex: 10
                                         }}>
                                             {isSelected && (
-                                                <span style={{ color: '#000', fontSize: '14px', fontWeight: 'bold' }}>✓</span>
+                                                <span style={{ color: '#fff', fontSize: '14px', fontWeight: 'bold' }}>✓</span>
                                             )}
                                         </div>
-                                        
-                                        <div style={{ height: '180px', background: '#1a1a1a', borderRadius: '6px', marginBottom: '10px', overflow: 'hidden' }}>
+
+                                        <div style={{ height: '180px', background: 'linear-gradient(135deg, #FFE4E1 0%, #FFD1DC 100%)', borderRadius: '15px', marginBottom: '10px', overflow: 'hidden', border: '2px solid #FFB6C1' }}>
                                             {product.imageUrl && (
-                                                <img 
-                                                    src={product.imageUrl.startsWith('http://') || product.imageUrl.startsWith('https://') 
-                                                        ? product.imageUrl 
-                                                        : `http://localhost:5019${product.imageUrl}`}
+                                                <img
+                                                    src={product.imageUrl.startsWith('http:
+                                                        ? product.imageUrl
+                                                        : `http:
                                                     alt={product.name}
                                                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                                     onError={(e) => {
@@ -194,11 +193,11 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
                                                 />
                                             )}
                                         </div>
-                                        <div style={{ fontSize: '11px', fontWeight: 'bold', marginBottom: '3px' }}>{product.name}</div>
-                                        <div style={{ fontSize: '9px', color: '#00ffcc', marginBottom: '5px' }}>{product.brand} • {product.category}</div>
+                                        <div style={{ fontSize: '12px', fontWeight: 'bold', marginBottom: '3px', color: '#FFB6C1' }}>{product.name}</div>
+                                        <div style={{ fontSize: '10px', color: '#FFB6C1', marginBottom: '5px', fontWeight: '500' }}>{product.brand} • {product.category}</div>
                                         <div style={{ display: 'flex', gap: '3px', flexWrap: 'wrap' }}>
                                             {product.colors?.slice(0, 2).map((c: string, idx: number) => (
-                                                <span key={idx} style={{ fontSize: '8px', padding: '1px 4px', background: '#222', color: '#888', borderRadius: '8px' }}>
+                                                <span key={idx} style={{ fontSize: '9px', padding: '3px 8px', background: 'linear-gradient(135deg, #FFB6C1 0%, #FFC0CB 100%)', color: '#8B6F7E', borderRadius: '12px', border: '1px solid #FFB6C1', fontWeight: '500' }}>
                                                     {c}
                                                 </span>
                                             ))}
@@ -211,28 +210,27 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
                 </div>
 
                 {recommendations.length > 0 && (
-                    <div style={{ marginTop: '25px', paddingTop: '20px', borderTop: '1px solid #333' }}>
-                        <div style={{ fontSize: '11px', color: '#888', marginBottom: '15px' }}>
-                            {selectedProducts.size === 0 
-                                ? 'Select products to create your outfit (click on products to select)' 
+                    <div style={{ marginTop: '25px', paddingTop: '20px', borderTop: '2px solid #FFB6C1' }}>
+                        <div style={{ fontSize: '13px', color: '#FFB6C1', marginBottom: '15px', fontWeight: 'bold' }}>
+                            {selectedProducts.size === 0
+                                ? 'Select products to create your outfit (click on products to select)'
                                 : `${selectedProducts.size} product${selectedProducts.size === 1 ? '' : 's'} selected`}
                         </div>
                         <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-                            <button 
+                            <button
                                 onClick={async () => {
                                     if (selectedProducts.size === 0) {
                                         alert('Please select at least one product to create an outfit');
                                         return;
                                     }
-                                    
+
                                     try {
                                         const token = localStorage.getItem('token');
                                         if (!token) {
                                             alert('Please sign in to save outfits');
                                             return;
                                         }
-                                        
-                                        // Use only selected products
+
                                         const productIds = Array.from(selectedProducts).map(id => id);
                                         const response = await axios.post(
                                             `${API_BASE}/outfits/accept`,
@@ -244,11 +242,10 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
                                                 headers: { Authorization: `Bearer ${token}` }
                                             }
                                         );
-                                        // Show feedback modal immediately after saving
+
                                         setShowFeedbackModal(true);
                                         setSavedOutfitId(response.data.id);
-                                        
-                                        // Call onAccept callback after saving (to refresh My Outfits)
+
                                         if (onAccept) {
                                             onAccept(response.data);
                                         }
@@ -274,30 +271,31 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
                     </div>
                 )}
             </div>
-            
-            {/* Feedback Modal */}
+
+            {}
             {showFeedbackModal && (
                 <div style={overlayStyle} onClick={() => {}}>
                     <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
-                        <h3 style={{ margin: '0 0 15px 0', fontSize: '16px', color: '#00ffcc' }}>OUTFIT SAVED! 🎉</h3>
-                        <p style={{ fontSize: '12px', color: '#888', marginBottom: '20px' }}>
+                        <h3 style={{ margin: '0 0 15px 0', fontSize: '20px', color: '#FFB6C1', fontWeight: 'bold' }}>OUTFIT SAVED!</h3>
+                        <p style={{ fontSize: '13px', color: '#8B6F7E', marginBottom: '20px', fontWeight: '500' }}>
                             Help AI learn by providing feedback on this outfit recommendation.
                         </p>
-                        
+
                         <div style={{ marginBottom: '15px' }}>
-                            <label style={{ display: 'block', fontSize: '11px', color: '#888', marginBottom: '5px' }}>How do you feel about this outfit?</label>
-                            <select 
-                                value={feedbackType} 
-                                onChange={(e) => setFeedbackType(e.target.value as any)} 
+                            <label style={{ display: 'block', fontSize: '12px', color: '#FFB6C1', marginBottom: '6px', fontWeight: 'bold' }}>How do you feel about this outfit?</label>
+                            <select
+                                value={feedbackType}
+                                onChange={(e) => setFeedbackType(e.target.value as any)}
                                 style={{
                                     width: '100%',
-                                    padding: '10px',
-                                    background: '#1a1a1a',
-                                    border: '1px solid #333',
-                                    borderRadius: '6px',
-                                    color: '#fff',
-                                    fontSize: '12px',
-                                    boxSizing: 'border-box'
+                                    padding: '12px 16px',
+                                    background: '#fff',
+                                    border: '2px solid #FFB6C1',
+                                    borderRadius: '20px',
+                                    color: '#8B6F7E',
+                                    fontSize: '13px',
+                                    boxSizing: 'border-box',
+                                    boxShadow: '0 2px 8px rgba(255, 182, 193, 0.2)'
                                 }}
                             >
                                 <option value="Liked">👍 Liked</option>
@@ -306,35 +304,36 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
                                 <option value="Worn">👕 Worn</option>
                             </select>
                         </div>
-                        
+
                         <div style={{ marginBottom: '15px' }}>
-                            <label style={{ display: 'block', fontSize: '11px', color: '#888', marginBottom: '5px' }}>Rating (1-5)</label>
-                            <input 
-                                type="number" 
-                                min="1" 
-                                max="5" 
-                                value={feedbackRating} 
-                                onChange={(e) => setFeedbackRating(parseInt(e.target.value))} 
+                            <label style={{ display: 'block', fontSize: '12px', color: '#FFB6C1', marginBottom: '6px', fontWeight: 'bold' }}>Rating (1-5)</label>
+                            <input
+                                type="number"
+                                min="1"
+                                max="5"
+                                value={feedbackRating}
+                                onChange={(e) => setFeedbackRating(parseInt(e.target.value))}
                                 style={{
                                     width: '100%',
-                                    padding: '10px',
-                                    background: '#1a1a1a',
-                                    border: '1px solid #333',
-                                    borderRadius: '6px',
-                                    color: '#fff',
-                                    fontSize: '12px',
-                                    boxSizing: 'border-box'
+                                    padding: '12px 16px',
+                                    background: '#fff',
+                                    border: '2px solid #FFB6C1',
+                                    borderRadius: '20px',
+                                    color: '#8B6F7E',
+                                    fontSize: '13px',
+                                    boxSizing: 'border-box',
+                                    boxShadow: '0 2px 8px rgba(255, 182, 193, 0.2)'
                                 }}
                             />
                         </div>
-                        
+
                         <div style={{ marginBottom: '20px' }}>
-                            <label style={{ display: 'block', fontSize: '11px', color: '#888', marginBottom: '5px' }}>
+                            <label style={{ display: 'block', fontSize: '12px', color: '#FFB6C1', marginBottom: '6px', fontWeight: 'bold' }}>
                                 Comment (optional) - Help AI learn!
                             </label>
-                            <textarea 
-                                value={feedbackComment} 
-                                onChange={(e) => setFeedbackComment(e.target.value)} 
+                            <textarea
+                                value={feedbackComment}
+                                onChange={(e) => setFeedbackComment(e.target.value)}
                                 placeholder={
                                     feedbackType === 'Disliked' || feedbackRating <= 2
                                         ? "Primjer (BHS): 'Joggers ne ide uz Elegant shirt' ili 'Sport ne idu uz Formal' | Example (EN): 'Joggers doesn't go with Elegant' - AI će naučiti šta ne kombinirati!"
@@ -342,26 +341,28 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
                                 }
                                 style={{
                                     width: '100%',
-                                    padding: '10px',
-                                    background: '#1a1a1a',
-                                    border: '1px solid #333',
-                                    borderRadius: '6px',
-                                    color: '#fff',
-                                    fontSize: '12px',
+                                    padding: '12px 16px',
+                                    background: '#fff',
+                                    border: '2px solid #FFB6C1',
+                                    borderRadius: '20px',
+                                    color: '#8B6F7E',
+                                    fontSize: '13px',
                                     boxSizing: 'border-box',
-                                    minHeight: '80px',
-                                    fontFamily: 'inherit'
+                                    minHeight: '100px',
+                                    fontFamily: 'inherit',
+                                    boxShadow: '0 2px 8px rgba(255, 182, 193, 0.2)',
+                                    resize: 'vertical'
                                 }}
                             />
                             {(feedbackType === 'Disliked' || feedbackRating <= 2) && (
-                                <div style={{ fontSize: '10px', color: '#00ffcc', marginTop: '5px' }}>
+                                <div style={{ fontSize: '11px', color: '#FFB6C1', marginTop: '5px', fontWeight: '500' }}>
                                     💡 Tip: Napiši šta ne ide zajedno (npr. "Joggers ne ide uz Elegant" ili "Sport ne ide uz Formal")
                                 </div>
                             )}
                         </div>
-                        
+
                         <div style={{ display: 'flex', gap: '10px' }}>
-                            <button 
+                            <button
                                 onClick={async () => {
                                     if (!savedOutfitId) return;
                                     try {
@@ -370,7 +371,7 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
                                         await axios.post(
                                             `${API_BASE}/outfits/${savedOutfitId}/feedback`,
                                             {
-                                                feedbackType: feedbackType, // Backend will parse string to enum
+                                                feedbackType: feedbackType,
                                                 rating: feedbackRating,
                                                 comment: feedbackComment || undefined
                                             },
@@ -392,10 +393,11 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
                                 style={{
                                     flex: 1,
                                     padding: '12px',
-                                    background: '#00ffcc',
-                                    color: '#000',
+                                    background: 'linear-gradient(135deg, #FFB6C1 0%, #FFC0CB 100%)',
+                                    color: '#fff',
                                     border: 'none',
-                                    borderRadius: '6px',
+                                    borderRadius: '25px',
+                                    boxShadow: '0 4px 15px rgba(255, 105, 180, 0.4)',
                                     fontSize: '12px',
                                     fontWeight: 'bold',
                                     cursor: submittingFeedback ? 'not-allowed' : 'pointer',
@@ -404,7 +406,7 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
                             >
                                 {submittingFeedback ? 'SUBMITTING...' : 'SUBMIT FEEDBACK'}
                             </button>
-                            <button 
+                            <button
                                 onClick={() => {
                                     setShowFeedbackModal(false);
                                     onClose();
@@ -413,9 +415,10 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
                                     flex: 1,
                                     padding: '12px',
                                     background: 'transparent',
-                                    color: '#888',
-                                    border: '1px solid #333',
-                                    borderRadius: '6px',
+                                    color: '#FFB6C1',
+                                    border: '2px solid #FFB6C1',
+                                    borderRadius: '25px',
+                                    fontWeight: '500',
                                     fontSize: '12px',
                                     cursor: 'pointer'
                                 }}
@@ -436,7 +439,8 @@ const overlayStyle: React.CSSProperties = {
     left: 0,
     right: 0,
     bottom: 0,
-    background: 'rgba(0, 0, 0, 0.8)',
+    background: 'rgba(255, 182, 193, 0.7)',
+    backdropFilter: 'blur(5px)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -445,45 +449,49 @@ const overlayStyle: React.CSSProperties = {
 };
 
 const modalStyle: React.CSSProperties = {
-    background: '#111',
-    border: '1px solid #333',
-    borderRadius: '12px',
+    background: 'linear-gradient(135deg, #fff 0%, #FFE4E1 100%)',
+    border: '3px solid #FFB6C1',
+    borderRadius: '25px',
     padding: '25px',
     maxWidth: '900px',
     width: '100%',
     maxHeight: '90vh',
     overflowY: 'auto',
-    boxShadow: '0 10px 40px rgba(0, 255, 204, 0.1)'
+    boxShadow: '0 15px 50px rgba(255, 105, 180, 0.4)'
 };
 
 const closeButtonStyle: React.CSSProperties = {
-    background: 'transparent',
-    border: '1px solid #333',
-    color: '#888',
-    padding: '5px 10px',
-    borderRadius: '4px',
+    background: 'linear-gradient(135deg, #FFB6C1 0%, #FFC0CB 100%)',
+    border: '2px solid #FFB6C1',
+    color: '#8B6F7E',
+    padding: '8px 14px',
+    borderRadius: '20px',
     cursor: 'pointer',
-    fontSize: '14px',
-    transition: 'all 0.2s ease'
+    fontSize: '16px',
+    fontWeight: 'bold',
+    boxShadow: '0 2px 8px rgba(255, 105, 180, 0.3)',
+    transition: 'all 0.3s ease'
 };
 
 const recommendationCardStyle: React.CSSProperties = {
-    background: '#0a0a0a',
-    border: '1px solid #222',
-    padding: '12px',
-    borderRadius: '8px',
-    transition: 'transform 0.2s ease',
-    cursor: 'pointer'
+    background: 'linear-gradient(135deg, #fff 0%, #FFE4E1 100%)',
+    border: '2px solid #FFB6C1',
+    padding: '15px',
+    borderRadius: '20px',
+    transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+    cursor: 'pointer',
+    boxShadow: '0 4px 12px rgba(255, 182, 193, 0.2)'
 };
 
 const acceptButtonStyle: React.CSSProperties = {
-    background: '#00ffcc',
-    color: '#000',
+    background: 'linear-gradient(135deg, #FFB6C1 0%, #FFC0CB 100%)',
+    color: '#fff',
     border: 'none',
-    padding: '12px 24px',
-    borderRadius: '6px',
+    padding: '14px 28px',
+    borderRadius: '25px',
     cursor: 'pointer',
-    fontSize: '12px',
+    fontSize: '13px',
     fontWeight: 'bold',
-    transition: 'all 0.2s ease'
+    transition: 'all 0.3s ease',
+    boxShadow: '0 4px 15px rgba(255, 105, 180, 0.4)'
 };

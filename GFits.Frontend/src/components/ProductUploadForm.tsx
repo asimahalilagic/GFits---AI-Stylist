@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 
-const API_BASE = 'http://localhost:5019/api';
+const API_BASE = 'http:
 
 interface ProductUploadFormProps {
     onProductAdded: () => void;
@@ -33,8 +33,7 @@ export const ProductUploadForm: React.FC<ProductUploadFormProps> = ({ onProductA
         const file = e.target.files?.[0];
         if (file) {
             setFormData(prev => ({ ...prev, imageFile: file }));
-            
-            // Create preview
+
             const reader = new FileReader();
             reader.onloadend = () => {
                 setImagePreview(reader.result as string);
@@ -70,7 +69,6 @@ export const ProductUploadForm: React.FC<ProductUploadFormProps> = ({ onProductA
             }
             data.append('ImageFile', formData.imageFile);
 
-            // Get token from localStorage
             const token = localStorage.getItem('token');
             if (!token) {
                 setError('You must be logged in to upload products. Please sign in first.');
@@ -78,16 +76,30 @@ export const ProductUploadForm: React.FC<ProductUploadFormProps> = ({ onProductA
                 return;
             }
 
-            // Don't set Content-Type header manually - let axios set it with boundary
-            const response = await axios.post(`${API_BASE}/products/manual`, data, {
+            const response = await fetch(`${API_BASE}/products/manual`, {
+                method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`
-                }
+
+                },
+                body: data
             });
 
-            console.log('Product uploaded successfully:', response.data);
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({ message: `HTTP ${response.status}: ${response.statusText}` }));
+                throw {
+                    response: {
+                        status: response.status,
+                        statusText: response.statusText,
+                        data: errorData
+                    },
+                    message: errorData.message || `Request failed with status ${response.status}`
+                };
+            }
 
-            // Reset form
+            const responseData = await response.json();
+            console.log('Product uploaded successfully:', responseData);
+
             setFormData({
                 name: '',
                 brand: '',
@@ -98,13 +110,64 @@ export const ProductUploadForm: React.FC<ProductUploadFormProps> = ({ onProductA
                 imageFile: null
             });
             setImagePreview(null);
-            
-            // Notify parent to refresh
-            onProductAdded();
-            onClose();
+
+            if (onProductAdded) {
+                onProductAdded();
+            }
+            if (onClose) {
+                onClose();
+            }
         } catch (err: any) {
-            console.error('Error uploading product:', err);
-            setError(err.response?.data?.message || 'Failed to upload product. Please try again.');
+
+            console.error('=== PRODUCT UPLOAD ERROR ===');
+            console.error('Error object:', err);
+            console.error('Error type:', err?.constructor?.name);
+            console.error('Error message:', err?.message);
+            console.error('Error code:', err?.code);
+            console.error('Response status:', err?.response?.status);
+            console.error('Response status text:', err?.response?.statusText);
+            console.error('Response data:', err?.response?.data);
+            console.error('Request URL:', err?.config?.url);
+            console.error('Request method:', err?.config?.method);
+            console.error('Request headers:', err?.config?.headers);
+            console.error('Full error:', JSON.stringify(err, null, 2));
+            console.error('============================');
+
+            let errorMessage = 'Failed to upload product. Please try again.';
+
+            if (err.response) {
+
+                const status = err.response.status;
+                const data = err.response.data;
+
+                if (status === 401) {
+                    errorMessage = 'You must be logged in to upload products. Please sign in first.';
+                } else if (status === 400) {
+                    errorMessage = data?.message || 'Invalid product data. Please check all required fields.';
+                } else if (status === 500) {
+                    if (data?.message) {
+                        errorMessage = data.message;
+                        if (data.details) {
+                            errorMessage += ` (${data.details})`;
+                        }
+                    } else {
+                        errorMessage = 'Server error. Please try again later.';
+                    }
+                } else if (data?.message) {
+                    errorMessage = data.message;
+                } else if (typeof data === 'string') {
+                    errorMessage = data;
+                }
+            } else if (err.request) {
+
+                errorMessage = 'No response from server. Please check your connection and try again.';
+                console.error('No response received. Request:', err.request);
+            } else {
+
+                errorMessage = err.message || 'Failed to upload product. Please try again.';
+            }
+
+            setError(errorMessage);
         } finally {
             setLoading(false);
         }
@@ -114,12 +177,12 @@ export const ProductUploadForm: React.FC<ProductUploadFormProps> = ({ onProductA
         <div style={overlayStyle} onClick={onClose}>
             <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', paddingBottom: '15px', borderBottom: '1px solid #333' }}>
-                    <h2 style={{ margin: 0, fontSize: '18px', color: '#00ffcc' }}>ADD NEW PRODUCT</h2>
+                    <h2 style={{ margin: 0, fontSize: '22px', color: '#FFB6C1', fontWeight: 'bold' }}>ADD NEW PRODUCT</h2>
                     <button onClick={onClose} style={closeButtonStyle}>✕</button>
                 </div>
 
                 {error && (
-                    <div style={{ padding: '10px', marginBottom: '15px', background: '#3a1111', border: '1px solid #ff4444', borderRadius: '4px', color: '#ff8888', fontSize: '12px' }}>
+                    <div style={{ padding: '12px', marginBottom: '15px', background: 'linear-gradient(135deg, #FFE4E1 0%, #FFD1DC 100%)', border: '2px solid #FFB6C1', borderRadius: '15px', color: '#FFB6C1', fontSize: '13px', fontWeight: '500' }}>
                         {error}
                     </div>
                 )}
@@ -210,112 +273,4 @@ export const ProductUploadForm: React.FC<ProductUploadFormProps> = ({ onProductA
                         <label style={labelStyle}>Product Image *</label>
                         <input
                             type="file"
-                            accept="image/*"
-                            onChange={handleFileChange}
-                            required
-                            style={{ ...inputStyle, padding: '8px' }}
-                        />
-                        {imagePreview && (
-                            <div style={{ marginTop: '10px', width: '200px', height: '200px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #333' }}>
-                                <img src={imagePreview} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                            </div>
-                        )}
-                    </div>
-
-                    <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-                        <button type="button" onClick={onClose} style={cancelButtonStyle} disabled={loading}>
-                            Cancel
-                        </button>
-                        <button type="submit" style={submitButtonStyle} disabled={loading}>
-                            {loading ? 'UPLOADING...' : 'ADD PRODUCT'}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    );
-};
-
-const overlayStyle: React.CSSProperties = {
-    position: 'fixed',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    background: 'rgba(0, 0, 0, 0.8)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 1000,
-    padding: '20px'
-};
-
-const modalStyle: React.CSSProperties = {
-    background: '#111',
-    border: '1px solid #333',
-    borderRadius: '12px',
-    padding: '25px',
-    maxWidth: '600px',
-    width: '100%',
-    maxHeight: '90vh',
-    overflowY: 'auto',
-    boxShadow: '0 10px 40px rgba(0, 255, 204, 0.1)'
-};
-
-const labelStyle: React.CSSProperties = {
-    display: 'block',
-    fontSize: '11px',
-    color: '#888',
-    marginBottom: '5px',
-    fontWeight: 'bold',
-    textTransform: 'uppercase',
-    letterSpacing: '0.5px'
-};
-
-const inputStyle: React.CSSProperties = {
-    width: '100%',
-    background: '#1a1a1a',
-    border: '1px solid #333',
-    color: 'white',
-    padding: '10px',
-    borderRadius: '4px',
-    fontSize: '13px',
-    outline: 'none',
-    boxSizing: 'border-box'
-};
-
-const closeButtonStyle: React.CSSProperties = {
-    background: 'transparent',
-    border: '1px solid #333',
-    color: '#888',
-    padding: '5px 10px',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    fontSize: '14px',
-    transition: 'all 0.2s ease'
-};
-
-const cancelButtonStyle: React.CSSProperties = {
-    background: 'transparent',
-    border: '1px solid #333',
-    color: '#888',
-    padding: '10px 20px',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    fontSize: '12px',
-    fontWeight: 'bold',
-    transition: 'all 0.2s ease'
-};
-
-const submitButtonStyle: React.CSSProperties = {
-    background: '#00ffcc',
-    border: 'none',
-    color: '#000',
-    padding: '10px 20px',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    fontSize: '12px',
-    fontWeight: 'bold',
-    transition: 'all 0.2s ease'
-};
-
+                            accept="image

@@ -2,9 +2,6 @@ using System;
 
 namespace GFits.StylistAgent.Domain;
 
-/// <summary>
-/// Encapsulates key body measurements used for fit and proportion reasoning.
-/// </summary>
 public sealed class BodyMeasurements
 {
     private const double MinHeightCm = 120.0;
@@ -43,6 +40,3 @@ public sealed class BodyMeasurements
         return value;
     }
 }
-
-
-

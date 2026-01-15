@@ -9,12 +9,6 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Infrastructure and persistence
-//builder.Services.AddDbContext<GFitsDbContext>(options =>
-//    options.UseInMemoryDatabase("GFitsDb")
-//           .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning)));
-
-// Application and infrastructure services
 builder.Services.AddScoped<GFits.StylistAgent.Application.IOutfitRequestQueue, EfOutfitRequestQueue>();
 builder.Services.AddScoped<GFits.StylistAgent.Application.IUserProfileRepository, EfUserProfileRepository>();
 builder.Services.AddScoped<GFits.StylistAgent.Application.IProductCatalog, EfProductCatalog>();
@@ -27,30 +21,41 @@ builder.Services.AddScoped<GFits.StylistAgent.Application.StylingPolicy>();
 builder.Services.AddScoped<GFits.StylistAgent.Application.WardrobeService>();
 builder.Services.AddScoped<GFits.StylistAgent.Application.WardrobeAgent>();
 
-// Product import service - kept for manual import endpoint if needed, but automatic import is disabled
-// Products are added manually through the UI only (no API import)
 builder.Services.AddScoped<GFits.StylistAgent.Application.ProductImportService>();
 
-// Environment monitoring service (business logic for queue replenishment)
 builder.Services.AddScoped<GFits.StylistAgent.Application.EnvironmentMonitoringService>();
 builder.Services.AddScoped<GFits.StylistAgent.Application.MannequinService>();
 builder.Services.AddScoped<GFits.StylistAgent.Application.OutfitRecommendationService>();
 builder.Services.AddScoped<GFits.StylistAgent.Application.EnvironmentSimulator>();
 builder.Services.AddScoped<GFits.StylistAgent.Application.StylingAgentRunner>();
 builder.Services.AddScoped<GFits.StylistAgent.Application.IUserFeedbackRepository, EfUserFeedbackRepository>();
-builder.Services.AddScoped<GFits.StylistAgent.Application.LearningService>();
+
+builder.Services.AddSingleton<GFits.StylistAgent.Application.LearnedPatternsCache>(sp =>
+{
+
+    return new GFits.StylistAgent.Application.LearnedPatternsCache(null);
+});
+builder.Services.AddScoped<GFits.StylistAgent.Application.LearningService>(sp =>
+{
+    var feedbackRepo = sp.GetRequiredService<GFits.StylistAgent.Application.IUserFeedbackRepository>();
+    var userProfileRepo = sp.GetRequiredService<GFits.StylistAgent.Application.IUserProfileRepository>();
+    var recommendationRepo = sp.GetRequiredService<GFits.StylistAgent.Application.IOutfitRecommendationRepository>();
+    var productCatalog = sp.GetRequiredService<GFits.StylistAgent.Application.IProductCatalog>();
+    var aiClient = sp.GetRequiredService<GFits.StylistAgent.Application.IPythonAiClient>();
+    var patternsCache = sp.GetRequiredService<GFits.StylistAgent.Application.LearnedPatternsCache>();
+    return new GFits.StylistAgent.Application.LearningService(feedbackRepo, userProfileRepo, recommendationRepo, productCatalog, aiClient, patternsCache);
+});
 builder.Services.AddScoped<GFits.StylistAgent.Application.IOutfitRecommendationRepository, EfOutfitRecommendationRepository>();
 
-// Authentication and User Management
 builder.Services.AddScoped<GFits.StylistAgent.Application.IAuthService, AuthService>();
 builder.Services.AddScoped<GFits.StylistAgent.Application.ISavedOutfitRepository, EfSavedOutfitRepository>();
 
-// Multi-Algorithm Recommendation System
 builder.Services.AddScoped<GFits.StylistAgent.Application.MultiAlgorithmRecommendation.ContentBasedRecommendationAlgorithm>();
 builder.Services.AddScoped<GFits.StylistAgent.Application.MultiAlgorithmRecommendation.RuleBasedRecommendationAlgorithm>(sp =>
 {
-    var feedbackRepo = sp.GetService<GFits.StylistAgent.Application.IUserFeedbackRepository>();
-    return new GFits.StylistAgent.Application.MultiAlgorithmRecommendation.RuleBasedRecommendationAlgorithm(feedbackRepo);
+    var feedbackRepo = sp.GetRequiredService<GFits.StylistAgent.Application.IUserFeedbackRepository>();
+    var patternsCache = sp.GetRequiredService<GFits.StylistAgent.Application.LearnedPatternsCache>();
+    return new GFits.StylistAgent.Application.MultiAlgorithmRecommendation.RuleBasedRecommendationAlgorithm(feedbackRepo, patternsCache);
 });
 builder.Services.AddScoped<GFits.StylistAgent.Application.MultiAlgorithmRecommendation.ColorHarmonyRecommendationAlgorithm>();
 builder.Services.AddScoped<GFits.StylistAgent.Application.MultiAlgorithmRecommendation.CollaborativeFilteringAlgorithm>();
@@ -67,21 +72,29 @@ builder.Services.AddScoped<GFits.StylistAgent.Application.MultiAlgorithmRecommen
         sp.GetRequiredService<GFits.StylistAgent.Application.MultiAlgorithmRecommendation.ImageBasedRecommendationAlgorithm>()
     };
     var productCatalog = sp.GetRequiredService<GFits.StylistAgent.Application.IProductCatalog>();
-    var feedbackRepository = sp.GetService<GFits.StylistAgent.Application.IUserFeedbackRepository>();
-    return new GFits.StylistAgent.Application.MultiAlgorithmRecommendation.MultiAlgorithmRecommendationOrchestrator(algorithms, productCatalog, feedbackRepository);
+    var feedbackRepository = sp.GetRequiredService<GFits.StylistAgent.Application.IUserFeedbackRepository>();
+    var patternsCache = sp.GetRequiredService<GFits.StylistAgent.Application.LearnedPatternsCache>();
+    return new GFits.StylistAgent.Application.MultiAlgorithmRecommendation.MultiAlgorithmRecommendationOrchestrator(algorithms, productCatalog, feedbackRepository, patternsCache);
 });
 
 builder.Services.AddScoped<GFits.StylistAgent.Application.MultiAlgorithmRecommendation.MultiAlgorithmRecommendationService>();
 
-// AI Integration: Connecting .NET Thinking phase to Python ML module.
 builder.Services.AddHttpClient<GFits.StylistAgent.Application.IPythonAiClient, GFits.StylistAgent.Infrastructure.PythonAiClient>();
+
+var geminiApiKey = builder.Configuration["Gemini:ApiKey"] ?? string.Empty;
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<GFits.StylistAgent.Application.IGeminiAiClient>(sp =>
+{
+    var httpClientFactory = sp.GetRequiredService<IHttpClientFactory>();
+    var httpClient = httpClientFactory.CreateClient();
+    return new GFits.StylistAgent.Infrastructure.GeminiAiClient(httpClient, geminiApiKey);
+});
+
 builder.Services.AddScoped<GFits.StylistAgent.Application.IZaraScraperService, GFits.StylistAgent.Infrastructure.ZaraScraperService>();
 builder.Services.AddScoped<GFits.StylistAgent.Web.ImageStorageService>();
 
-// Background worker
 builder.Services.AddHostedService<StylingAgentBackgroundWorker>();
 
-// Infrastructure and persistence - SQLite database
 var dbPath = Path.Combine(builder.Environment.ContentRootPath, "Data", "gfits.db");
 var dbDirectory = Path.GetDirectoryName(dbPath);
 if (!string.IsNullOrEmpty(dbDirectory) && !Directory.Exists(dbDirectory))
@@ -90,23 +103,20 @@ if (!string.IsNullOrEmpty(dbDirectory) && !Directory.Exists(dbDirectory))
 }
 
 builder.Services.AddDbContext<GFitsDbContext>(options =>
-    options.UseSqlite($"Data Source={dbPath}")
+    options.UseSqlite($"Data Source={dbPath};Cache=Shared")
            .EnableSensitiveDataLogging(builder.Environment.IsDevelopment()));
 
-
-// Controllers and SignalR
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
-        options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase; // Use camelCase for JSON
+        options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
         options.JsonSerializerOptions.WriteIndented = false;
     });
 builder.Services.AddSignalR();
 
-// Configure multipart form options for file uploads
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
 {
-    options.MultipartBodyLengthLimit = 10_000_000; // 10MB
+    options.MultipartBodyLengthLimit = 10_000_000;
     options.ValueLengthLimit = 10_000_000;
     options.MemoryBufferThreshold = Int32.MaxValue;
 });
@@ -115,18 +125,17 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend",
         policy => policy
-            .WithOrigins("http://localhost:5173", "http://localhost:5174", "http://localhost:3000") // Vite/React default ports
+            .WithOrigins("http:
             .AllowAnyMethod()
             .AllowAnyHeader()
             .AllowCredentials()
-            .SetIsOriginAllowed(origin => 
-                origin != null && 
-                (origin.StartsWith("http://localhost:") || origin.StartsWith("https://localhost:"))));
+            .SetIsOriginAllowed(origin =>
+                origin != null &&
+                (origin.StartsWith("http:
 });
 
 builder.Services.AddOpenApi();
 
-// JWT Authentication
 var jwtKey = builder.Configuration["Jwt:Key"] ?? "YourSuperSecretKeyThatShouldBeAtLeast32CharactersLongForHS256";
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "GFits";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "GFitsUsers";
@@ -154,13 +163,83 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-// Apply database migrations (preserves existing data)
 try
 {
     using (var scope = app.Services.CreateScope())
     {
         var dbContext = scope.ServiceProvider.GetRequiredService<GFitsDbContext>();
-        dbContext.Database.Migrate(); // Use Migrate() instead of EnsureCreated() to preserve data
+
+        if (File.Exists(dbPath))
+        {
+            var fileInfo = new FileInfo(dbPath);
+            if (fileInfo.Length == 0)
+            {
+                Console.WriteLine("[STARTUP] WARNING: Database file is empty. This may indicate corruption.");
+            }
+            else
+            {
+
+                var backupPath = dbPath + ".backup";
+                try
+                {
+                    File.Copy(dbPath, backupPath, true);
+                    Console.WriteLine($"[STARTUP] Database backup created: {backupPath}");
+                }
+                catch (Exception backupEx)
+                {
+                    Console.WriteLine($"[STARTUP] WARNING: Failed to create backup: {backupEx.Message}");
+                }
+            }
+        }
+
+        try
+        {
+            dbContext.Database.OpenConnection();
+
+            dbContext.Database.ExecuteSqlRaw("PRAGMA wal_checkpoint(FULL);");
+            dbContext.Database.CloseConnection();
+            Console.WriteLine("[STARTUP] WAL checkpoint completed - all pending changes merged to database.");
+        }
+        catch (Exception walEx)
+        {
+            Console.WriteLine($"[STARTUP] WARNING: WAL checkpoint failed (may not be in WAL mode): {walEx.Message}");
+
+        }
+
+        try
+        {
+            dbContext.Database.OpenConnection();
+            dbContext.Database.CloseConnection();
+            Console.WriteLine("[STARTUP] Database connection test successful.");
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException sqlEx) when (sqlEx.Message.Contains("malformed") || sqlEx.Message.Contains("corrupt"))
+        {
+            Console.WriteLine($"[STARTUP] ERROR: Database is corrupted: {sqlEx.Message}");
+            Console.WriteLine($"[STARTUP] Attempting to restore from backup...");
+
+            var backupPath = dbPath + ".backup";
+            if (File.Exists(backupPath))
+            {
+                try
+                {
+                    File.Copy(backupPath, dbPath, true);
+                    Console.WriteLine("[STARTUP] Backup restored successfully. Retrying migration...");
+                    dbContext.Database.Migrate();
+                }
+                catch (Exception restoreEx)
+                {
+                    Console.WriteLine($"[STARTUP] Failed to restore from backup: {restoreEx.Message}");
+                    throw;
+                }
+            }
+            else
+            {
+                Console.WriteLine("[STARTUP] No backup found. Database may need to be recreated.");
+                throw;
+            }
+        }
+
+        dbContext.Database.Migrate();
         Console.WriteLine("[STARTUP] Database migrations applied successfully.");
     }
 }
@@ -168,13 +247,12 @@ catch (Exception ex)
 {
     Console.WriteLine($"[STARTUP] Error applying migrations: {ex.Message}");
     Console.WriteLine($"[STARTUP] Stack trace: {ex.StackTrace}");
-    // Continue anyway - database might already exist
+
 }
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-// CORS must be before UseHttpsRedirection
 app.UseCors("AllowFrontend");
 
 if (app.Environment.IsDevelopment())
@@ -182,11 +260,9 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-// In development, skip HTTPS redirection to avoid network errors
-// Frontend uses HTTP (localhost:5019), so HTTPS redirection can cause issues
 if (!app.Environment.IsDevelopment())
 {
-    app.UseHttpsRedirection();
+app.UseHttpsRedirection();
 }
 
 app.UseAuthentication();
@@ -196,4 +272,3 @@ app.MapControllers();
 app.MapHub<StylingHub>("/stylingHub");
 
 app.Run();
-

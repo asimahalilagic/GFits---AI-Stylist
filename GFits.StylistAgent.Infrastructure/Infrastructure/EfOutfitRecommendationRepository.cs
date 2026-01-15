@@ -9,9 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GFits.StylistAgent.Infrastructure;
 
-/// <summary>
-/// EF Core-based outfit recommendation repository.
-/// </summary>
 public sealed class EfOutfitRecommendationRepository : IOutfitRecommendationRepository
 {
     private readonly GFitsDbContext _dbContext;
@@ -44,6 +41,3 @@ public sealed class EfOutfitRecommendationRepository : IOutfitRecommendationRepo
             .ConfigureAwait(false);
     }
 }
-
-
-

@@ -4,10 +4,8 @@ export const ProductGallery = ({ products, loading, onSelectProduct }: { product
     const [filter, setFilter] = useState('');
     const [brandFilter, setBrandFilter] = useState('All');
 
-    // Safety checks - ensure products is always an array
     const safeProducts = Array.isArray(products) ? products : [];
-    
-    // Debug logging
+
     React.useEffect(() => {
         console.log('ProductGallery render - loading:', loading, 'products count:', safeProducts.length);
         if (safeProducts.length > 0) {
@@ -18,24 +16,22 @@ export const ProductGallery = ({ products, loading, onSelectProduct }: { product
 
     if (loading) {
         return (
-            <div style={{ color: '#888', padding: '20px', background: '#0a0a0a', minHeight: '200px' }}>
-                Initializing neural catalog...
+            <div style={{ color: '#FFB6C1', padding: '20px', background: 'transparent', minHeight: '200px', textAlign: 'center', fontSize: '16px' }}>
+                Initializing catalog...
             </div>
         );
     }
 
-    // Safe filtering with null checks - handle both camelCase and PascalCase
     const filtered = safeProducts.filter(p => {
         if (!p || typeof p !== 'object') return false;
         try {
-            // Handle both camelCase (from JS) and PascalCase (from C# backend)
             const brand = p.brand || p.Brand || '';
             const name = p.name || p.Name || '';
             const category = p.category || p.Category || '';
-            
+
             const matchesBrand = brandFilter === 'All' || (brand && String(brand) === String(brandFilter));
-            const matchesFilter = !filter || 
-                (name && String(name).toLowerCase().includes(filter.toLowerCase())) || 
+            const matchesFilter = !filter ||
+                (name && String(name).toLowerCase().includes(filter.toLowerCase())) ||
                 (category && String(category).toLowerCase().includes(filter.toLowerCase()));
             return matchesBrand && matchesFilter;
         } catch (err) {
@@ -46,10 +42,10 @@ export const ProductGallery = ({ products, loading, onSelectProduct }: { product
 
     if (filtered.length === 0) {
         return (
-            <div style={{ padding: '40px', textAlign: 'center', color: '#888', background: '#0a0a0a', minHeight: '200px' }}>
-                <div style={{ fontSize: '14px', marginBottom: '10px', color: '#aaa' }}>No products found</div>
-                <div style={{ fontSize: '12px', color: '#666' }}>
-                    {safeProducts.length === 0 
+            <div style={{ padding: '40px', textAlign: 'center', color: '#FFB6C1', background: 'transparent', minHeight: '200px' }}>
+                <div style={{ fontSize: '18px', marginBottom: '10px', color: '#FFB6C1', fontWeight: 'bold' }}>No products found</div>
+                <div style={{ fontSize: '14px', color: '#8B6F7E' }}>
+                    {safeProducts.length === 0
                         ? 'The catalog is empty. Add products using the + ADD PRODUCT button.'
                         : 'Try adjusting your filters.'}
                 </div>
@@ -57,7 +53,6 @@ export const ProductGallery = ({ products, loading, onSelectProduct }: { product
         );
     }
 
-    // Get unique brands safely - handle both camelCase and PascalCase
     const uniqueBrands = Array.from(
         new Set(
             safeProducts
@@ -67,7 +62,7 @@ export const ProductGallery = ({ products, loading, onSelectProduct }: { product
     ) as string[];
 
     return (
-        <div style={{ animation: 'fadeIn 0.5s ease', minHeight: '400px', color: '#fff', background: '#0a0a0a' }}>
+        <div style={{ animation: 'fadeIn 0.5s ease', minHeight: '400px', color: '#8B6F7E', background: 'transparent' }}>
             <div style={{ marginBottom: '20px', display: 'flex', gap: '15px', flexWrap: 'wrap' }}>
                 <input
                     type="text"
@@ -86,40 +81,38 @@ export const ProductGallery = ({ products, loading, onSelectProduct }: { product
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '20px' }}>
                 {filtered.filter((p: any) => p && (p.id || p.Id)).map((product: any) => {
-                    // Handle both camelCase and PascalCase property names
                     const productId = product.id || product.Id;
                     const productName = product.name || product.Name || 'Unnamed Product';
                     const productBrand = product.brand || product.Brand || 'Unknown';
                     const productCategory = product.category || product.Category || 'Uncategorized';
                     const productImageUrl = product.imageUrl || product.ImageUrl;
                     const productColors = product.colors || product.Colors || [];
-                    
+
                     return (
-                    <div 
-                        key={productId} 
-                        style={productCardStyle} 
+                    <div
+                        key={productId}
+                        style={productCardStyle}
                         className="product-card"
                         onMouseEnter={(e) => {
-                            e.currentTarget.style.transform = 'translateY(-4px)';
-                            e.currentTarget.style.boxShadow = '0 8px 16px rgba(0, 255, 204, 0.1)';
-                            e.currentTarget.style.borderColor = '#333';
+                            e.currentTarget.style.transform = 'translateY(-8px) scale(1.02)';
+                            e.currentTarget.style.boxShadow = '0 12px 24px rgba(255, 182, 193, 0.3)';
+                            e.currentTarget.style.borderColor = '#FFB6C1';
                         }}
                         onMouseLeave={(e) => {
                             e.currentTarget.style.transform = 'none';
-                            e.currentTarget.style.boxShadow = 'none';
-                            e.currentTarget.style.borderColor = '#222';
+                            e.currentTarget.style.boxShadow = '0 4px 12px rgba(255, 182, 193, 0.2)';
+                            e.currentTarget.style.borderColor = '#FFB6C1';
                         }}
                     >
-                        <div style={{ height: '220px', background: '#1a1a1a', borderRadius: '8px', marginBottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                        <div style={{ height: '220px', background: 'linear-gradient(135deg, #FFE4E1 0%, #FFD1DC 100%)', borderRadius: '12px', marginBottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', border: '2px solid #FFB6C1' }}>
                             {productImageUrl && typeof productImageUrl === 'string' ? (
-                                <img 
-                                    src={productImageUrl.startsWith('http://') || productImageUrl.startsWith('https://') 
-                                        ? productImageUrl 
-                                        : `http://localhost:5019${productImageUrl}`} 
-                                    alt={productName} 
+                                <img
+                                    src={productImageUrl.startsWith('http:
+                                        ? productImageUrl
+                                        : `http:
+                                    alt={productName}
                                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                     onError={(e) => {
-                                        // Fallback if image fails to load
                                         const img = e.target as HTMLImageElement;
                                         img.style.display = 'none';
                                         const parent = img.parentElement;
@@ -135,14 +128,14 @@ export const ProductGallery = ({ products, loading, onSelectProduct }: { product
                                 <div style={{ fontSize: '10px', color: '#444' }}>[ NEURAL ASSET PREVIEW ]</div>
                             )}
                         </div>
-                        <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#fff', marginBottom: '4px' }}>
+                        <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#FFB6C1', marginBottom: '4px' }}>
                             {productName}
                         </div>
-                        <div style={{ fontSize: '10px', color: '#00ffcc', marginBottom: '8px' }}>
+                        <div style={{ fontSize: '11px', color: '#FFB6C1', marginBottom: '8px', fontWeight: '500' }}>
                             {productBrand} • {productCategory}
                         </div>
                         <div style={{ marginTop: '5px', display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-                            {productColors && Array.isArray(productColors) && productColors.length > 0 
+                            {productColors && Array.isArray(productColors) && productColors.length > 0
                                 ? productColors.map((color: string, index: number) => (
                                     <span key={index} style={tagStyle(typeof color === 'string' ? color : String(color))}>
                                         {typeof color === 'string' ? color : String(color)}
@@ -154,12 +147,16 @@ export const ProductGallery = ({ products, loading, onSelectProduct }: { product
                             onClick={() => onSelectProduct?.({...product, id: productId})}
                             style={actionButtonStyle}
                             onMouseEnter={(e) => {
-                                e.currentTarget.style.borderColor = '#00ffcc';
-                                e.currentTarget.style.color = '#00ffcc';
+                                e.currentTarget.style.borderColor = '#FFB6C1';
+                                e.currentTarget.style.color = '#FFB6C1';
+                                e.currentTarget.style.background = 'linear-gradient(135deg, #FFB6C1 0%, #FFC0CB 100%)';
+                                e.currentTarget.style.transform = 'scale(1.05)';
                             }}
                             onMouseLeave={(e) => {
-                                e.currentTarget.style.borderColor = '#333';
-                                e.currentTarget.style.color = '#888';
+                                e.currentTarget.style.borderColor = '#FFB6C1';
+                                e.currentTarget.style.color = '#FFB6C1';
+                                e.currentTarget.style.background = 'transparent';
+                                e.currentTarget.style.transform = 'scale(1)';
                             }}
                         >
                             STYLE THIS
@@ -176,40 +173,46 @@ const actionButtonStyle: React.CSSProperties = {
     marginTop: '15px',
     width: '100%',
     background: 'transparent',
-    border: '1px solid #333',
-    color: '#888',
-    padding: '8px',
-    borderRadius: '4px',
-    fontSize: '10px',
+    border: '2px solid #FFB6C1',
+    color: '#FFB6C1',
+    padding: '10px',
+    borderRadius: '20px',
+    fontSize: '11px',
     fontWeight: 'bold',
     cursor: 'pointer',
-    transition: 'all 0.2s ease',
+    transition: 'all 0.3s ease',
+    boxShadow: '0 2px 8px rgba(255, 182, 193, 0.2)',
 };
 
 const inputStyle: React.CSSProperties = {
-    background: '#1a1a1a',
-    border: '1px solid #333',
-    color: 'white',
-    padding: '10px 15px',
-    borderRadius: '4px',
-    outline: 'none'
+    background: '#fff',
+    border: '2px solid #FFB6C1',
+    color: '#8B6F7E',
+    padding: '12px 18px',
+    borderRadius: '25px',
+    outline: 'none',
+    fontSize: '13px',
+    boxShadow: '0 2px 8px rgba(255, 182, 193, 0.2)',
+    transition: 'all 0.3s ease'
 };
 
 const productCardStyle: React.CSSProperties = {
-    background: '#111',
-    border: '1px solid #222',
+    background: 'linear-gradient(135deg, #fff 0%, #FFE4E1 100%)',
+    border: '2px solid #FFB6C1',
     padding: '15px',
-    borderRadius: '12px',
-    transition: 'transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease',
+    borderRadius: '20px',
+    transition: 'transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease',
     cursor: 'pointer',
-    color: '#fff'
+    color: '#8B6F7E',
+    boxShadow: '0 4px 12px rgba(255, 182, 193, 0.2)'
 };
 
 const tagStyle = (color: string) => ({
-    fontSize: '8px',
-    padding: '2px 6px',
-    borderRadius: '10px',
-    background: '#222',
-    color: '#888',
-    border: '1px solid #333'
+    fontSize: '9px',
+    padding: '4px 10px',
+    borderRadius: '15px',
+    background: 'linear-gradient(135deg, #FFB6C1 0%, #FFC0CB 100%)',
+    color: '#8B6F7E',
+    border: '1px solid #FFB6C1',
+    fontWeight: '500'
 });

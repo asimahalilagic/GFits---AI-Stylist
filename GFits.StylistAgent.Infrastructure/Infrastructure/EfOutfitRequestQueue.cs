@@ -8,11 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GFits.StylistAgent.Infrastructure;
 
-/// <summary>
-/// EF Core-based implementation of the outfit request queue.
-/// Ensures that a queued request is claimed and marked as processing atomically
-/// so that only one runner tick can process it.
-/// </summary>
 public sealed class EfOutfitRequestQueue : IOutfitRequestQueue
 {
     private readonly GFitsDbContext _dbContext;
@@ -32,7 +27,7 @@ public sealed class EfOutfitRequestQueue : IOutfitRequestQueue
 
     public async Task<OutfitRequest?> DequeueNextQueuedAsync(CancellationToken cancellationToken = default)
     {
-        // Use a transaction to claim a single queued request and mark it as processing.
+
         await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -78,6 +73,3 @@ public sealed class EfOutfitRequestQueue : IOutfitRequestQueue
             .ConfigureAwait(false);
     }
 }
-
-
-

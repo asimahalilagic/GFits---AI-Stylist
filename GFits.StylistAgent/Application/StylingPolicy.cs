@@ -5,9 +5,6 @@ using GFits.StylistAgent.Domain;
 
 namespace GFits.StylistAgent.Application;
 
-/// <summary>
-/// Rule-based styling policy that scores products for a given user and context.
-/// </summary>
 public sealed class StylingPolicy
 {
     private const double ColorHarmonyWeight = 0.4;
@@ -79,13 +76,12 @@ public sealed class StylingPolicy
             return 0.5;
         }
 
-        // Placeholder: without explicit user trend prefs, favor items with more trend tags slightly.
         return Normalize(product.TrendTags.Count, product.TrendTags.Count + 2);
     }
 
     private static double ComputeBodyProportionScore(BodyMeasurements profile, BodyMeasurements request)
     {
-        // Simple heuristic: reward similarity in key ratios.
+
         double Ratio(double a, double b) => b == 0 ? 0 : a / b;
 
         var profileWaistHip = Ratio(profile.WaistCm, profile.HipsCm);
@@ -97,7 +93,6 @@ public sealed class StylingPolicy
         var waistHipDiff = Math.Abs(profileWaistHip - requestWaistHip);
         var bustHipDiff = Math.Abs(profileBustHip - requestBustHip);
 
-        // Map difference to [0,1] where smaller difference => higher score.
         double ScoreFromDiff(double diff) => 1.0 / (1.0 + diff * 5.0);
 
         var score = 0.5 * ScoreFromDiff(waistHipDiff) + 0.5 * ScoreFromDiff(bustHipDiff);
@@ -116,6 +111,3 @@ public sealed class StylingPolicy
         value > 1 ? 1 :
         value;
 }
-
-
-

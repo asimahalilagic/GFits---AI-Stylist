@@ -3,9 +3,6 @@ using System.Collections.Generic;
 
 namespace GFits.StylistAgent.Domain;
 
-/// <summary>
-/// Explains why a product was recommended using different algorithms and rules.
-/// </summary>
 public sealed class RecommendationExplanation
 {
     public Guid ProductId { get; }
@@ -41,9 +38,6 @@ public sealed class RecommendationExplanation
     }
 }
 
-/// <summary>
-/// Score contribution from a specific recommendation algorithm.
-/// </summary>
 public sealed class AlgorithmScore
 {
     public string AlgorithmName { get; }

@@ -7,30 +7,25 @@ using GFits.StylistAgent.Domain;
 
 namespace GFits.StylistAgent.Application.MultiAlgorithmRecommendation;
 
-/// <summary>
-/// Orchestrates multiple recommendation algorithms and combines their results
-/// into a comprehensive, explainable recommendation.
-/// </summary>
 public sealed class MultiAlgorithmRecommendationOrchestrator
 {
     private readonly IReadOnlyList<IRecommendationAlgorithm> _algorithms;
     private readonly IProductCatalog _productCatalog;
     private readonly IUserFeedbackRepository? _feedbackRepository;
+    private readonly LearnedPatternsCache? _patternsCache;
 
     public MultiAlgorithmRecommendationOrchestrator(
         IEnumerable<IRecommendationAlgorithm> algorithms,
         IProductCatalog productCatalog,
-        IUserFeedbackRepository? feedbackRepository = null)
+        IUserFeedbackRepository? feedbackRepository = null,
+        LearnedPatternsCache? patternsCache = null)
     {
         _algorithms = algorithms?.ToList() ?? throw new ArgumentNullException(nameof(algorithms));
         _productCatalog = productCatalog ?? throw new ArgumentNullException(nameof(productCatalog));
         _feedbackRepository = feedbackRepository;
+        _patternsCache = patternsCache;
     }
 
-    /// <summary>
-    /// Generates comprehensive recommendations using all available algorithms.
-    /// Only generates recommendations on explicit user interaction - never autonomously.
-    /// </summary>
     public async Task<ComprehensiveRecommendation> GenerateRecommendationsAsync(
         Product? seedProduct,
         Guid userId,
@@ -38,7 +33,7 @@ public sealed class MultiAlgorithmRecommendationOrchestrator
         RecommendationContext context,
         CancellationToken cancellationToken = default)
     {
-        // Get all available products for this user
+
         var allProducts = await _productCatalog.GetAvailableProductsAsync(userId, cancellationToken);
         var productsList = allProducts.ToList();
 
@@ -47,55 +42,98 @@ public sealed class MultiAlgorithmRecommendationOrchestrator
             throw new InvalidOperationException("No products available for recommendations.");
         }
 
-        // Exclude seed product if provided
         var candidateProducts = seedProduct != null
             ? productsList.Where(p => p.Id != seedProduct.Id).ToList()
             : productsList;
 
-        // Filter out incompatible categories and same category as seed product
+        if (context.RequestedColors != null && context.RequestedColors.Count > 0)
+        {
+            var requestedColorsLower = context.RequestedColors.Select(c => c.ToLowerInvariant()).ToList();
+            var colorFilteredCount = candidateProducts.Count;
+
+            candidateProducts = candidateProducts.Where(p =>
+            {
+                var productColors = p.Colors.Select(c => c.Name.ToLowerInvariant()).ToList();
+
+                return productColors.Any(c => requestedColorsLower.Contains(c));
+            }).ToList();
+
+            Console.WriteLine($"[ORCHESTRATOR] Color filter applied: {colorFilteredCount} -> {candidateProducts.Count} products (requested colors: {string.Join(", ", context.RequestedColors)})");
+
+            if (candidateProducts.Count == 0)
+            {
+                Console.WriteLine($"[ORCHESTRATOR] WARNING: No products match requested colors. Using all products as fallback.");
+
+                candidateProducts = seedProduct != null
+                    ? productsList.Where(p => p.Id != seedProduct.Id).ToList()
+                    : productsList;
+            }
+        }
+
         if (seedProduct != null)
         {
             var seedCategory = seedProduct.Category.ToLowerInvariant();
             var seedStyles = seedProduct.StyleTags.Select(t => t.Value.ToLowerInvariant()).ToList();
             var seedName = seedProduct.Name.ToLowerInvariant();
-            
+
             candidateProducts = candidateProducts.Where(p =>
             {
                 var productCategory = p.Category.ToLowerInvariant();
                 var productStyles = p.StyleTags.Select(t => t.Value.ToLowerInvariant()).ToList();
                 var productName = p.Name.ToLowerInvariant();
-                
-                // Exclude products from the same category as seed product
-                // If seed is "tops", don't show more "tops" - show only complementary categories
+
                 if (IsSameCategory(seedCategory, productCategory))
                     return false;
-                
-                // CRITICAL: Joggers/Sport + Elegant/Formal incompatibility
-                // This is a hard rule based on fashion principles
-                bool seedIsSport = seedName.Contains("jogger") || seedStyles.Any(s => s.Contains("sport") || s.Contains("athletic") || s.Contains("casual"));
-                bool productIsElegant = productStyles.Any(s => s.Contains("elegant") || s.Contains("formal")) || productName.Contains("elegant") || productName.Contains("formal");
-                bool productIsSport = productName.Contains("jogger") || productStyles.Any(s => s.Contains("sport") || s.Contains("athletic") || s.Contains("casual"));
-                bool seedIsElegant = seedStyles.Any(s => s.Contains("elegant") || s.Contains("formal")) || seedName.Contains("elegant") || seedName.Contains("formal");
-                
-                if ((seedIsSport && productIsElegant) || (productIsSport && seedIsElegant))
+
+                bool seedIsStronglySport = seedName.Contains("jogger") || seedStyles.Any(s => s.Contains("sport") || s.Contains("athletic"));
+                bool productIsStronglyElegant = productStyles.Any(s => s.Contains("elegant") || s.Contains("formal")) || productName.Contains("elegant") || productName.Contains("formal");
+                bool productIsStronglySport = productName.Contains("jogger") || productStyles.Any(s => s.Contains("sport") || s.Contains("athletic"));
+                bool seedIsStronglyElegant = seedStyles.Any(s => s.Contains("elegant") || s.Contains("formal")) || seedName.Contains("elegant") || seedName.Contains("formal");
+
+                if ((seedIsStronglySport && productIsStronglyElegant) || (productIsStronglySport && seedIsStronglyElegant))
                 {
-                    return false; // Completely exclude incompatible combinations
+                    return false;
                 }
-                
-                // Dresses cannot be paired with Tops or Bottoms
+
+                if (_patternsCache != null || _feedbackRepository != null)
+                {
+                    try
+                    {
+                        var learnedIncompatible = _patternsCache != null
+                            ? _patternsCache.GetIncompatiblePairs().ToList()
+                            : GetLearnedIncompatibleCombinationsFromFeedback().ToList();
+                        foreach (var pair in learnedIncompatible)
+                        {
+                            var seedHasFirst = seedName.Contains(pair.Item1) || seedStyles.Any(s => s.Contains(pair.Item1));
+                            var seedHasSecond = seedName.Contains(pair.Item2) || seedStyles.Any(s => s.Contains(pair.Item2));
+                            var productHasFirst = productName.Contains(pair.Item1) || productStyles.Any(s => s.Contains(pair.Item1));
+                            var productHasSecond = productName.Contains(pair.Item2) || productStyles.Any(s => s.Contains(pair.Item2));
+
+                            if ((seedHasFirst && productHasSecond) || (seedHasSecond && productHasFirst))
+                            {
+                                Console.WriteLine($"[ORCHESTRATOR] Excluding {productName} due to learned incompatible combination: {pair.Item1} + {pair.Item2}");
+                                return false;
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"[ORCHESTRATOR] Error checking learned incompatible combinations: {ex.Message}");
+                    }
+                }
+
                 if (seedCategory.Contains("dress") && (productCategory.Contains("top") || productCategory.Contains("bottom") || productCategory.Contains("pant") || productCategory.Contains("jean") || productCategory.Contains("skirt")))
                     return false;
                 if (productCategory.Contains("dress") && (seedCategory.Contains("top") || seedCategory.Contains("bottom") || seedCategory.Contains("pant") || productCategory.Contains("jean") || seedCategory.Contains("skirt")))
                     return false;
-                
-                // Jumpsuits/Rompers cannot be paired with Tops or Bottoms
-                if ((seedCategory.Contains("jumpsuit") || seedCategory.Contains("romper")) && 
+
+                if ((seedCategory.Contains("jumpsuit") || seedCategory.Contains("romper")) &&
                     (productCategory.Contains("top") || productCategory.Contains("bottom") || productCategory.Contains("pant") || productCategory.Contains("jean") || productCategory.Contains("skirt")))
                     return false;
-                if ((productCategory.Contains("jumpsuit") || productCategory.Contains("romper")) && 
+                if ((productCategory.Contains("jumpsuit") || productCategory.Contains("romper")) &&
                     (seedCategory.Contains("top") || seedCategory.Contains("bottom") || seedCategory.Contains("pant") || seedCategory.Contains("jean") || seedCategory.Contains("skirt")))
                     return false;
-                
+
                 return true;
             }).ToList();
         }
@@ -105,25 +143,21 @@ public sealed class MultiAlgorithmRecommendationOrchestrator
             throw new InvalidOperationException("No candidate products available after filtering.");
         }
 
-        // Run all algorithms in parallel
-        var algorithmTasks = _algorithms.Select(alg => 
+        var algorithmTasks = _algorithms.Select(alg =>
             alg.ScoreProductsAsync(candidateProducts, seedProduct, userProfile, context, cancellationToken));
-        
+
         var algorithmResults = await Task.WhenAll(algorithmTasks);
-        
-        // Debug: Check algorithm results
+
         Console.WriteLine($"Multi-algorithm: Running {algorithmResults.Length} algorithms on {candidateProducts.Count} products");
         foreach (var result in algorithmResults)
         {
             Console.WriteLine($"  - {result.AlgorithmName}: scored {result.ProductScores.Count} products (weight: {result.Weight})");
         }
 
-        // Combine results from all algorithms
         var combinedScores = CombineAlgorithmResults(algorithmResults, candidateProducts);
-        
+
         Console.WriteLine($"Combined scores dictionary contains {combinedScores.Count} products");
 
-        // Ensure all candidate products have at least minimal score for ranking
         foreach (var product in candidateProducts)
         {
             if (!combinedScores.ContainsKey(product.Id))
@@ -131,26 +165,23 @@ public sealed class MultiAlgorithmRecommendationOrchestrator
                 combinedScores[product.Id] = new CombinedScore
                 {
                     ProductId = product.Id,
-                    OverallScore = 0.3, // Minimum baseline score
+                    OverallScore = 0.3,
                     AlgorithmScores = new List<AlgorithmScoreData>()
                 };
             }
             else if (combinedScores[product.Id].OverallScore <= 0.0)
             {
-                // Ensure minimum baseline score
+
                 combinedScores[product.Id].OverallScore = 0.3;
             }
         }
 
-        // Rank products by combined score (only from candidate products)
-        // Filter out products with very low scores (below 0.3) to avoid poor recommendations
         var rankedProducts = candidateProducts
             .Where(p => combinedScores.ContainsKey(p.Id) && combinedScores[p.Id].OverallScore >= 0.3)
             .OrderByDescending(p => combinedScores[p.Id].OverallScore)
             .Select(p => p.Id)
             .ToList();
-        
-        // If we filtered out too many, include some lower-scored items to ensure we have recommendations
+
         if (rankedProducts.Count < 3)
         {
             rankedProducts = candidateProducts
@@ -161,20 +192,16 @@ public sealed class MultiAlgorithmRecommendationOrchestrator
                 .ToList();
         }
 
-        // Log for debugging
         Console.WriteLine($"Multi-algorithm orchestrator: Ranked {rankedProducts.Count} products");
         if (rankedProducts.Count > 0)
         {
             Console.WriteLine($"Top product ID: {rankedProducts[0]}, Score: {combinedScores[rankedProducts[0]].OverallScore}");
         }
 
-        // Build explanations for each product
         var explanations = BuildExplanations(combinedScores, algorithmResults, seedProduct);
 
-        // Generate summary
         var summary = GenerateSummary(rankedProducts, explanations, seedProduct, context);
 
-        // Calculate overall recommendation score (score of top product)
         var overallScore = rankedProducts.Count > 0
             ? combinedScores[rankedProducts[0]].OverallScore
             : 0.0;
@@ -192,20 +219,18 @@ public sealed class MultiAlgorithmRecommendationOrchestrator
     {
         var combinedScores = new Dictionary<Guid, CombinedScore>();
 
-        // Initialize scores for all products (start with 0.0)
         foreach (var product in products)
         {
             combinedScores[product.Id] = new CombinedScore
             {
                 ProductId = product.Id,
-                OverallScore = 0.0, // Start at 0.0, will be accumulated
+                OverallScore = 0.0,
                 AlgorithmScores = new List<AlgorithmScoreData>()
             };
         }
 
-        // Aggregate scores from all algorithms
         var totalWeight = _algorithms.Sum(a => a.Weight);
-        
+
         foreach (var algorithmResult in algorithmResults)
         {
             var normalizedWeight = totalWeight > 0 ? algorithmResult.Weight / totalWeight : 0.0;
@@ -217,11 +242,10 @@ public sealed class MultiAlgorithmRecommendationOrchestrator
 
                 if (combinedScores.TryGetValue(productId, out var combined))
                 {
-                    // Add weighted score
+
                     var weightedScore = productScore.Score * normalizedWeight;
                     combined.OverallScore += weightedScore;
 
-                    // Store algorithm contribution
                     combined.AlgorithmScores.Add(new AlgorithmScoreData
                     {
                         AlgorithmName = algorithmResult.AlgorithmName,
@@ -249,22 +273,19 @@ public sealed class MultiAlgorithmRecommendationOrchestrator
             var productId = kvp.Key;
             var combined = kvp.Value;
 
-            // Extract all reasons from algorithm explanations
             var reasons = combined.AlgorithmScores
-                .Where(a => a.Score >= 0.6) // Only include positive reasons
+                .Where(a => a.Score >= 0.6)
                 .Select(a => $"{a.AlgorithmName}: {a.Explanation}")
                 .ToList();
 
-            // Extract applied rules
             var appliedRules = combined.AlgorithmScores
-                .SelectMany(a => 
+                .SelectMany(a =>
                     a.Details.TryGetValue("AppliedRules", out var rules) && rules is List<string> rulesList
                         ? rulesList
                         : Enumerable.Empty<string>())
                 .Distinct()
                 .ToList();
 
-            // Extract color harmony information
             string? colorHarmonyType = null;
             double? colorHarmonyScore = null;
 
@@ -277,7 +298,6 @@ public sealed class MultiAlgorithmRecommendationOrchestrator
                     colorHarmonyScore = score;
             }
 
-            // Build algorithm score objects for explanation
             var algorithmScoreObjects = combined.AlgorithmScores.Select(a =>
                 new AlgorithmScore(a.AlgorithmName, a.Score, a.Weight, a.Explanation)).ToList();
 
@@ -318,7 +338,6 @@ public sealed class MultiAlgorithmRecommendationOrchestrator
             summaryParts.Add($"Generated {rankedProducts.Count} recommendations");
         }
 
-        // Add top algorithm contribution
         var topAlgorithm = topExplanation.AlgorithmScores
             .OrderByDescending(a => a.Score * a.Weight)
             .FirstOrDefault();
@@ -328,7 +347,6 @@ public sealed class MultiAlgorithmRecommendationOrchestrator
             summaryParts.Add($"Primary factor: {topAlgorithm.AlgorithmName}");
         }
 
-        // Add context info
         if (!string.IsNullOrWhiteSpace(context.Occasion))
         {
             summaryParts.Add($"Occasion: {context.Occasion}");
@@ -342,21 +360,15 @@ public sealed class MultiAlgorithmRecommendationOrchestrator
         return string.Join(". ", summaryParts);
     }
 
-    /// <summary>
-    /// Helper method to check if two categories are the same.
-    /// Used to filter out products from the same category as seed product.
-    /// </summary>
     private static bool IsSameCategory(string category1, string category2)
     {
-        // Normalize categories for comparison
+
         var normalized1 = category1.Trim().ToLowerInvariant();
         var normalized2 = category2.Trim().ToLowerInvariant();
-        
-        // Exact match
+
         if (normalized1.Equals(normalized2, StringComparison.OrdinalIgnoreCase))
             return true;
-        
-        // Check for common category keywords
+
         var categoryKeywords = new[]
         {
             new[] { "top", "shirt", "blouse", "t-shirt", "tshirt", "sweater", "hoodie", "polo" },
@@ -366,17 +378,76 @@ public sealed class MultiAlgorithmRecommendationOrchestrator
             new[] { "outerwear", "jacket", "coat", "blazer", "cardigan" },
             new[] { "accessor", "bag", "hat", "belt", "jewelry", "watch" }
         };
-        
+
         foreach (var keywordGroup in categoryKeywords)
         {
             var hasCategory1 = keywordGroup.Any(kw => normalized1.Contains(kw, StringComparison.OrdinalIgnoreCase));
             var hasCategory2 = keywordGroup.Any(kw => normalized2.Contains(kw, StringComparison.OrdinalIgnoreCase));
-            
+
             if (hasCategory1 && hasCategory2)
                 return true;
         }
-        
+
         return false;
+    }
+
+    private IEnumerable<(string, string)> GetLearnedIncompatibleCombinationsFromFeedback()
+    {
+        if (_feedbackRepository == null)
+            return Enumerable.Empty<(string, string)>();
+
+        var incompatiblePairs = new HashSet<(string, string)>();
+
+        try
+        {
+            var allFeedback = _feedbackRepository.GetAllAsync(CancellationToken.None).GetAwaiter().GetResult();
+            var negativeFeedback = allFeedback.Where(f =>
+                f.Type == FeedbackType.Disliked ||
+                f.Rating <= 2);
+
+            foreach (var feedback in negativeFeedback)
+            {
+                if (string.IsNullOrWhiteSpace(feedback.Comment))
+                    continue;
+
+                var comment = feedback.Comment.ToLowerInvariant();
+
+                var patterns = new[]
+                {
+                    @"(\w+)\s+ne\s+ide\s+(?:uz|sa|s)\s+(\w+)",
+                    @"(\w+)\s+(?:doesn'?t|does\s+not)\s+go\s+with\s+(\w+)",
+                    @"(\w+)\s+and\s+(\w+)\s+(?:don'?t|do\s+not)\s+(?:go|match)",
+                    @"(\w+)\s+(?:and|i)\s+(\w+)\s+ne\s+idu\s+(?:uz|sa|s|zajedno)"
+                };
+
+                foreach (var pattern in patterns)
+                {
+                    var matches = System.Text.RegularExpressions.Regex.Matches(comment, pattern);
+                    foreach (System.Text.RegularExpressions.Match match in matches)
+                    {
+                        if (match.Groups.Count >= 3)
+                        {
+                            var item1 = match.Groups[1].Value.Trim();
+                            var item2 = match.Groups[2].Value.Trim();
+                            if (!string.IsNullOrEmpty(item1) && !string.IsNullOrEmpty(item2) && item1.Length > 2 && item2.Length > 2)
+                            {
+
+                                var pair = item1.CompareTo(item2) < 0
+                                    ? (item1, item2)
+                                    : (item2, item1);
+                                incompatiblePairs.Add(pair);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[ORCHESTRATOR] Error getting learned incompatible combinations: {ex.Message}");
+        }
+
+        return incompatiblePairs;
     }
 
     private class CombinedScore

@@ -3,9 +3,6 @@ using System.Collections.Generic;
 
 namespace GFits.StylistAgent.Domain;
 
-/// <summary>
-/// Captures long-lived user-specific information relevant to styling decisions.
-/// </summary>
 public sealed class UserProfile
 {
     public Guid UserId { get; }
@@ -13,7 +10,7 @@ public sealed class UserProfile
     public IReadOnlyCollection<Color> ColorPreferences { get; }
     public IReadOnlyCollection<StyleTag> StylePreferences { get; }
 
-    #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
+    #pragma warning disable CS8618
     private UserProfile() { }
     #pragma warning restore CS8618
 
@@ -39,6 +36,3 @@ public sealed class UserProfile
                 : new List<StyleTag>(stylePreferences);
     }
 }
-
-
-

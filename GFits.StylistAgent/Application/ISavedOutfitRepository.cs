@@ -6,9 +6,6 @@ using GFits.StylistAgent.Domain;
 
 namespace GFits.StylistAgent.Application;
 
-/// <summary>
-/// Repository for saved outfits (accepted recommendations).
-/// </summary>
 public interface ISavedOutfitRepository
 {
     Task SaveAsync(SavedOutfit outfit, CancellationToken cancellationToken = default);
