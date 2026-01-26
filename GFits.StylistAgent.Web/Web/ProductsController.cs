@@ -167,9 +167,9 @@ public sealed class ProductsController : ControllerBase
             Brand = product.Brand,
             Category = product.Category,
             ImageUrl = ProductImageHelper.GetImageForProduct(product),
-            Colors = product.Colors.Select(c => c.Name).ToList(),
-            StyleTags = product.StyleTags.Select(t => t.Value).ToList(),
-            TrendTags = product.TrendTags.Select(t => t.Value).ToList()
+            Colors = product.Colors?.Select(c => c?.Name).Where(n => !string.IsNullOrEmpty(n)).ToList() ?? new List<string>(),
+            StyleTags = product.StyleTags?.Select(t => t?.Value).Where(v => !string.IsNullOrEmpty(v)).ToList() ?? new List<string>(),
+            TrendTags = product.TrendTags?.Select(t => t?.Value).Where(v => !string.IsNullOrEmpty(v)).ToList() ?? new List<string>()
         };
 
         return Ok(productDto);
@@ -216,9 +216,9 @@ public sealed class ProductsController : ControllerBase
                         Brand = product.Brand,
                         Category = product.Category,
                         ImageUrl = ProductImageHelper.GetImageForProduct(product),
-                        Colors = product.Colors.Select(c => c.Name).ToList(),
-                        StyleTags = product.StyleTags.Select(t => t.Value).ToList(),
-                        TrendTags = product.TrendTags.Select(t => t.Value).ToList()
+                        Colors = product.Colors?.Select(c => c?.Name).Where(n => !string.IsNullOrEmpty(n)).ToList() ?? new List<string>(),
+                        StyleTags = product.StyleTags?.Select(t => t?.Value).Where(v => !string.IsNullOrEmpty(v)).ToList() ?? new List<string>(),
+                        TrendTags = product.TrendTags?.Select(t => t?.Value).Where(v => !string.IsNullOrEmpty(v)).ToList() ?? new List<string>()
                     },
                     RecommendedProducts = new List<ProductDto>(),
                     Score = 0
@@ -265,9 +265,9 @@ public sealed class ProductsController : ControllerBase
                         Brand = product.Brand,
                         Category = product.Category,
                         ImageUrl = ProductImageHelper.GetImageForProduct(product),
-                        Colors = product.Colors.Select(c => c.Name).ToList(),
-                        StyleTags = product.StyleTags.Select(t => t.Value).ToList(),
-                        TrendTags = product.TrendTags.Select(t => t.Value).ToList()
+                        Colors = product.Colors?.Select(c => c?.Name).Where(n => !string.IsNullOrEmpty(n)).ToList() ?? new List<string>(),
+                        StyleTags = product.StyleTags?.Select(t => t?.Value).Where(v => !string.IsNullOrEmpty(v)).ToList() ?? new List<string>(),
+                        TrendTags = product.TrendTags?.Select(t => t?.Value).Where(v => !string.IsNullOrEmpty(v)).ToList() ?? new List<string>()
                     },
                     RecommendedProducts = new List<ProductDto>(),
                     Score = 0
@@ -312,9 +312,9 @@ public sealed class ProductsController : ControllerBase
                             Brand = p.Brand,
                             Category = p.Category,
                             ImageUrl = ProductImageHelper.GetImageForProduct(p),
-                            Colors = p.Colors.Select(c => c.Name).ToList(),
-                            StyleTags = p.StyleTags.Select(t => t.Value).ToList(),
-                            TrendTags = p.TrendTags.Select(t => t.Value).ToList()
+                            Colors = p.Colors?.Select(c => c?.Name).Where(n => !string.IsNullOrEmpty(n)).ToList() ?? new List<string>(),
+                            StyleTags = p.StyleTags?.Select(t => t?.Value).Where(v => !string.IsNullOrEmpty(v)).ToList() ?? new List<string>(),
+                            TrendTags = p.TrendTags?.Select(t => t?.Value).Where(v => !string.IsNullOrEmpty(v)).ToList() ?? new List<string>()
                         }).ToList(),
                         Score = fallbackRecommendation.Score
                     });

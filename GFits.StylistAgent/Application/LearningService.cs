@@ -99,7 +99,7 @@ public sealed class LearningService
                 }
                 else
                 {
-                    Console.WriteLine($"[LEARNING SERVICE] ⚠ Warning: Failed to send feedback to AI (Python service may not be running on http:
+                    Console.WriteLine($"[LEARNING SERVICE] ⚠ Warning: Failed to send feedback to AI (Python service may not be running on http://localhost:8000)");
                 }
             }
             catch (Exception ex)

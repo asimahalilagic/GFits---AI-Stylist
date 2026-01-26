@@ -20,7 +20,7 @@ public sealed class GeminiAiClient : IGeminiAiClient
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _apiKey = apiKey ?? throw new ArgumentNullException(nameof(apiKey));
-        _apiUrl = $"https:
+        _apiUrl = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key={_apiKey}";
     }
 
     public async Task<StylingRequestParseResult> ParseStylingRequestAsync(

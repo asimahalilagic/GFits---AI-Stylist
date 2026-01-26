@@ -20,43 +20,43 @@ public sealed class ZaraImageScraper : IZaraImageScraper
     private readonly HttpClient _httpClient;
     private readonly ILogger<ZaraImageScraper> _logger;
 
-    private const string ZaraCdnBase = "https:
+    private const string ZaraCdnBase = "https://static.zara.net";
 
     private static readonly Dictionary<string, List<string>> CategoryImageUrls = new()
     {
         ["Outerwear"] = new List<string>
         {
-            "https:
-            "https:
-            "https:
+            "https://static.zara.net/photos///2024/V/0/1/p/1234/1234/1234/1234567890123-2-1-1234567890123.jpg",
+            "https://static.zara.net/photos///2024/V/0/1/p/1234/1234/1234/1234567890124-2-1-1234567890124.jpg",
+            "https://static.zara.net/photos///2024/V/0/1/p/1234/1234/1234/1234567890125-2-1-1234567890125.jpg"
         },
         ["Tops"] = new List<string>
         {
-            "https:
-            "https:
-            "https:
+            "https://static.zara.net/photos///2024/V/0/1/p/1234/1234/1234/1234567890126-2-1-1234567890126.jpg",
+            "https://static.zara.net/photos///2024/V/0/1/p/1234/1234/1234/1234567890127-2-1-1234567890127.jpg",
+            "https://static.zara.net/photos///2024/V/0/1/p/1234/1234/1234/1234567890128-2-1-1234567890128.jpg"
         },
         ["Bottoms"] = new List<string>
         {
-            "https:
-            "https:
-            "https:
+            "https://static.zara.net/photos///2024/V/0/1/p/1234/1234/1234/1234567890129-2-1-1234567890129.jpg",
+            "https://static.zara.net/photos///2024/V/0/1/p/1234/1234/1234/1234567890130-2-1-1234567890130.jpg",
+            "https://static.zara.net/photos///2024/V/0/1/p/1234/1234/1234/1234567890131-2-1-1234567890131.jpg"
         },
         ["Dresses"] = new List<string>
         {
-            "https:
-            "https:
-            "https:
+            "https://static.zara.net/photos///2024/V/0/1/p/1234/1234/1234/1234567890132-2-1-1234567890132.jpg",
+            "https://static.zara.net/photos///2024/V/0/1/p/1234/1234/1234/1234567890133-2-1-1234567890133.jpg",
+            "https://static.zara.net/photos///2024/V/0/1/p/1234/1234/1234/1234567890134-2-1-1234567890134.jpg"
         },
         ["Shoes"] = new List<string>
         {
-            "https:
-            "https:
+            "https://static.zara.net/photos///2024/V/0/1/p/1234/1234/1234/1234567890135-2-1-1234567890135.jpg",
+            "https://static.zara.net/photos///2024/V/0/1/p/1234/1234/1234/1234567890136-2-1-1234567890136.jpg"
         },
         ["Accessories"] = new List<string>
         {
-            "https:
-            "https:
+            "https://static.zara.net/photos///2024/V/0/1/p/1234/1234/1234/1234567890137-2-1-1234567890137.jpg",
+            "https://static.zara.net/photos///2024/V/0/1/p/1234/1234/1234/1234567890138-2-1-1234567890138.jpg"
         }
     };
 
@@ -73,7 +73,7 @@ public sealed class ZaraImageScraper : IZaraImageScraper
         try
         {
 
-            var searchUrl = $"https:
+            var searchUrl = $"https://www.zara.com/us/en/search?searchTerm={Uri.EscapeDataString(productName)}";
 
             var response = await _httpClient.GetAsync(searchUrl, cancellationToken).ConfigureAwait(false);
 
@@ -116,7 +116,7 @@ public sealed class ZaraImageScraper : IZaraImageScraper
         {
             var baseUrl = CategoryImageUrls.TryGetValue(category, out var imgs) && imgs.Count > 0
                 ? imgs[0]
-                : "https:
+                : "https://static.zara.net/photos///2024/V/0/1/p/1234/1234/1234/1234567890139-2-1-1234567890139.jpg";
 
             var variation = GenerateImageVariation(baseUrl, images.Count);
             images.Add(variation);
@@ -200,7 +200,7 @@ public sealed class ZaraImageScraper : IZaraImageScraper
 
         }
 
-        var pattern = @"https:
+        var pattern = @"https://static\.zara\.net/photos/[^""'\s]+";
         var matches = Regex.Matches(html, pattern, RegexOptions.IgnoreCase);
 
         if (matches.Count > 0)

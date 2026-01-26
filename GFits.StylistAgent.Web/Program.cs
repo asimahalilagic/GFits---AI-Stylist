@@ -125,13 +125,16 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend",
         policy => policy
-            .WithOrigins("http:
+            .WithOrigins("http://localhost:5173", "http://localhost:3000")
             .AllowAnyMethod()
             .AllowAnyHeader()
             .AllowCredentials()
             .SetIsOriginAllowed(origin =>
-                origin != null &&
-                (origin.StartsWith("http:
+            {
+                return origin != null &&
+                       (origin.StartsWith("http://localhost:") || origin.StartsWith("https://localhost:"));
+            })
+    );
 });
 
 builder.Services.AddOpenApi();

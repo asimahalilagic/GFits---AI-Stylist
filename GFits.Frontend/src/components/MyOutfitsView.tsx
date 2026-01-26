@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 
-const API_BASE = 'http:
+const API_BASE = 'http://localhost:5019/api';
 
 interface MyOutfitsViewProps {
     userId?: string;
@@ -141,9 +141,9 @@ export const MyOutfitsView: React.FC<MyOutfitsViewProps> = ({ userId, token, ref
                                     <div key={idx} style={{ minWidth: '80px', height: '100px', background: 'linear-gradient(135deg, #FFE4E1 0%, #FFD1DC 100%)', borderRadius: '12px', overflow: 'hidden', flexShrink: 0, border: '2px solid #FFB6C1' }}>
                                         {product.imageUrl && (
                                             <img
-                                                src={product.imageUrl.startsWith('http:
+                                                src={product.imageUrl.startsWith('http://') || product.imageUrl.startsWith('https://')
                                                     ? product.imageUrl
-                                                    : `http:
+                                                    : `http://localhost:5019${product.imageUrl}`}
                                                 alt={product.name}
                                                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                                 onError={(e) => {
@@ -312,9 +312,9 @@ const OutfitDetailView: React.FC<{ outfit: any; onClose: () => void; token: stri
                         <div style={{ height: '200px', background: 'linear-gradient(135deg, #FFE4E1 0%, #FFD1DC 100%)', borderRadius: '15px', marginBottom: '10px', overflow: 'hidden', border: '2px solid #FFB6C1' }}>
                             {product.imageUrl && (
                                 <img
-                                    src={product.imageUrl.startsWith('http:
+                                    src={product.imageUrl.startsWith('http://') || product.imageUrl.startsWith('https://')
                                         ? product.imageUrl
-                                        : `http:
+                                        : `http://localhost:5019${product.imageUrl}`}
                                     alt={product.name}
                                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                     onError={(e) => {

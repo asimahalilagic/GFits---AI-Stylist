@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 
-const API_BASE = 'http:
+const API_BASE = 'http://localhost:5019/api';
 
 interface AuthProps {
     onAuthSuccess: (token: string, user: any) => void;
@@ -55,7 +55,7 @@ export const Auth: React.FC<AuthProps> = ({ onAuthSuccess, onClose }) => {
 
             let errorMessage = '';
             if (err.code === 'ERR_NETWORK' || err.message?.includes('Network Error') || err.message?.includes('Failed to fetch')) {
-                errorMessage = 'Network error: Cannot connect to server. Please check if backend is running on http:
+                errorMessage = 'Network error: Cannot connect to server. Please check if backend is running on http://localhost:5019';
             } else if (err.response?.status === 401) {
                 errorMessage = 'Invalid email or password.';
             } else if (err.response?.status === 500) {

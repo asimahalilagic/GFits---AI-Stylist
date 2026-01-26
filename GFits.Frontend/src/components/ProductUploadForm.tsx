@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 
-const API_BASE = 'http:
+const API_BASE = 'http://localhost:5019/api';
 
 interface ProductUploadFormProps {
     onProductAdded: () => void;
@@ -273,4 +273,128 @@ export const ProductUploadForm: React.FC<ProductUploadFormProps> = ({ onProductA
                         <label style={labelStyle}>Product Image *</label>
                         <input
                             type="file"
-                            accept="image
+                            accept="image/*"
+                            onChange={handleFileChange}
+                            required
+                            style={inputStyle}
+                        />
+                        {imagePreview && (
+                            <img
+                                src={imagePreview}
+                                alt="Preview"
+                                style={{
+                                    width: '100%',
+                                    maxHeight: '200px',
+                                    objectFit: 'contain',
+                                    marginTop: '10px',
+                                    borderRadius: '8px',
+                                    border: '1px solid #FFB6C1'
+                                }}
+                            />
+                        )}
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            style={{
+                                padding: '12px 24px',
+                                background: 'transparent',
+                                border: '2px solid #FFB6C1',
+                                borderRadius: '25px',
+                                color: '#FFB6C1',
+                                cursor: 'pointer',
+                                fontSize: '14px',
+                                fontWeight: 'bold',
+                                transition: 'all 0.3s ease'
+                            }}
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            style={{
+                                padding: '12px 24px',
+                                background: loading
+                                    ? 'linear-gradient(135deg, #FFB6C1 0%, #FFC0CB 100%)'
+                                    : 'linear-gradient(135deg, #FFB6C1 0%, #FFC0CB 100%)',
+                                border: 'none',
+                                borderRadius: '25px',
+                                color: '#8B6F7E',
+                                cursor: loading ? 'not-allowed' : 'pointer',
+                                fontSize: '14px',
+                                fontWeight: 'bold',
+                                boxShadow: '0 4px 15px rgba(255, 182, 193, 0.3)',
+                                transition: 'all 0.3s ease',
+                                opacity: loading ? 0.6 : 1
+                            }}
+                        >
+                            {loading ? 'UPLOADING...' : 'UPLOAD PRODUCT'}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+};
+
+const overlayStyle: React.CSSProperties = {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    background: 'rgba(0, 0, 0, 0.5)',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 1000
+};
+
+const modalStyle: React.CSSProperties = {
+    background: 'linear-gradient(135deg, #FFE4E1 0%, #FFD1DC 100%)',
+    borderRadius: '20px',
+    padding: '30px',
+    width: '90%',
+    maxWidth: '600px',
+    maxHeight: '90vh',
+    overflowY: 'auto',
+    boxShadow: '0 10px 40px rgba(0, 0, 0, 0.3)'
+};
+
+const labelStyle: React.CSSProperties = {
+    display: 'block',
+    marginBottom: '8px',
+    color: '#8B6F7E',
+    fontSize: '14px',
+    fontWeight: '500'
+};
+
+const inputStyle: React.CSSProperties = {
+    width: '100%',
+    padding: '12px',
+    border: '2px solid #FFB6C1',
+    borderRadius: '12px',
+    fontSize: '14px',
+    background: 'white',
+    color: '#8B6F7E',
+    boxSizing: 'border-box'
+};
+
+const closeButtonStyle: React.CSSProperties = {
+    background: 'transparent',
+    border: 'none',
+    fontSize: '24px',
+    color: '#FFB6C1',
+    cursor: 'pointer',
+    padding: '0',
+    width: '30px',
+    height: '30px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: '50%',
+    transition: 'all 0.3s ease'
+};

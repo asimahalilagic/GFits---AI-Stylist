@@ -42,7 +42,7 @@ public sealed class PythonAiClient : IPythonAiClient
         try
         {
 
-            var response = await _httpClient.PostAsJsonAsync("http:
+            var response = await _httpClient.PostAsJsonAsync("http://localhost:8000/recommend", requestBody, cancellationToken);
             response.EnsureSuccessStatusCode();
 
             var result = await response.Content.ReadFromJsonAsync<RecommendationResponse>(cancellationToken: cancellationToken);
@@ -62,7 +62,7 @@ public sealed class PythonAiClient : IPythonAiClient
     {
         try
         {
-            var response = await _httpClient.PostAsJsonAsync("http:
+            var response = await _httpClient.PostAsJsonAsync("http://localhost:8000/learn", feedbackData, cancellationToken);
             response.EnsureSuccessStatusCode();
 
             var result = await response.Content.ReadFromJsonAsync<Dictionary<string, object>>(cancellationToken: cancellationToken);
@@ -76,7 +76,7 @@ public sealed class PythonAiClient : IPythonAiClient
         catch (Exception ex)
         {
             Console.WriteLine($"[PYTHON AI CLIENT] Error sending feedback to Python AI: {ex.Message}");
-            Console.WriteLine($"[PYTHON AI CLIENT] Make sure Python AI service is running on http:
+            Console.WriteLine($"[PYTHON AI CLIENT] Make sure Python AI service is running on http://localhost:8000");
             return false;
         }
     }
@@ -88,7 +88,7 @@ public sealed class PythonAiClient : IPythonAiClient
         try
         {
             var requestBody = new { dataset = dataset };
-            var response = await _httpClient.PostAsJsonAsync("http:
+            var response = await _httpClient.PostAsJsonAsync("http://localhost:8000/train", requestBody, cancellationToken);
             response.EnsureSuccessStatusCode();
             return true;
         }
@@ -103,7 +103,7 @@ public sealed class PythonAiClient : IPythonAiClient
     {
         try
         {
-            var response = await _httpClient.GetAsync("http:
+            var response = await _httpClient.GetAsync("http://localhost:8000/status", cancellationToken);
             response.EnsureSuccessStatusCode();
 
             var result = await response.Content.ReadFromJsonAsync<StatusResponse>(cancellationToken: cancellationToken);
@@ -148,7 +148,7 @@ public sealed class PythonAiClient : IPythonAiClient
                 availableTrendTags = availableTrendTags?.ToList() ?? new List<string>()
             };
 
-            var response = await _httpClient.PostAsJsonAsync("http:
+            var response = await _httpClient.PostAsJsonAsync("http://localhost:8000/parse", requestBody, cancellationToken);
             response.EnsureSuccessStatusCode();
 
             var result = await response.Content.ReadFromJsonAsync<ParseResponse>(cancellationToken: cancellationToken);
@@ -172,7 +172,7 @@ public sealed class PythonAiClient : IPythonAiClient
         catch (Exception ex)
         {
             Console.WriteLine($"[PYTHON AI CLIENT] Error parsing styling request: {ex.Message}");
-            Console.WriteLine($"[PYTHON AI CLIENT] Make sure Python AI service is running on http:
+            Console.WriteLine($"[PYTHON AI CLIENT] Make sure Python AI service is running on http://localhost:8000");
 
             return new StylingRequestParseResult { Description = userMessage };
         }

@@ -11,8 +11,8 @@ public static class ProductImageHelper
         if (!string.IsNullOrEmpty(product.ImageUrl))
         {
 
-            if (product.ImageUrl.StartsWith("http:
-                product.ImageUrl.StartsWith("https:
+            if (product.ImageUrl.StartsWith("http://") ||
+                product.ImageUrl.StartsWith("https://"))
             {
 
                 return product.ImageUrl;
@@ -41,6 +41,6 @@ public static class ProductImageHelper
             _ => (400, 500)
         };
 
-        return $"https:
+        return $"https://via.placeholder.com/{width}x{height}?text={category}";
     }
 }

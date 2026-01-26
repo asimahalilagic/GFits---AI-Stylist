@@ -126,25 +126,33 @@ public sealed class OutfitsController : ControllerBase
 
             foreach (var outfit in outfits)
             {
-                var products = outfit.ProductIds
-                    .Where(id => productDict.ContainsKey(id))
-                    .Select(id => productDict[id])
-                    .ToList();
-
-                if (products.Count > 0)
+                try
                 {
-                    var seedProduct = products.FirstOrDefault(p => p.Id == outfit.SeedProductId)
-                        ?? products.First();
+                    var products = outfit.ProductIds
+                        .Where(id => productDict.ContainsKey(id))
+                        .Select(id => productDict[id])
+                        .ToList();
 
-                    outfitDtos.Add(new OutfitDto
+                    if (products.Count > 0)
                     {
-                        Id = outfit.Id,
-                        Name = outfit.Name,
-                        SeedProduct = MapProduct(seedProduct),
-                        Products = products.Select(MapProduct).ToList(),
-                        SavedAt = outfit.SavedAt,
-                        LastWornAt = outfit.LastWornAt
-                    });
+                        var seedProduct = products.FirstOrDefault(p => p.Id == outfit.SeedProductId)
+                            ?? products.First();
+
+                        outfitDtos.Add(new OutfitDto
+                        {
+                            Id = outfit.Id,
+                            Name = outfit.Name,
+                            SeedProduct = MapProduct(seedProduct),
+                            Products = products.Select(MapProduct).ToList(),
+                            SavedAt = outfit.SavedAt,
+                            LastWornAt = outfit.LastWornAt
+                        });
+                    }
+                }
+                catch (Exception outfitEx)
+                {
+                    Console.WriteLine($"[OUTFITS] Error processing outfit {outfit.Id}: {outfitEx.Message}");
+                    Console.WriteLine($"[OUTFITS] Stack trace: {outfitEx.StackTrace}");
                 }
             }
 
@@ -432,17 +440,67 @@ public sealed class OutfitsController : ControllerBase
 
     private ProductDto MapProduct(Product product)
     {
-        return new ProductDto
+        if (product == null)
         {
-            Id = product.Id,
-            Name = product.Name,
-            Brand = product.Brand,
-            Category = product.Category,
-            ImageUrl = ProductImageHelper.GetImageForProduct(product),
-            Colors = product.Colors.Select(c => c.Name).ToList(),
-            StyleTags = product.StyleTags.Select(t => t.Value).ToList(),
-            TrendTags = product.TrendTags.Select(t => t.Value).ToList()
-        };
+            throw new ArgumentNullException(nameof(product));
+        }
+
+        try
+        {
+            var colors = new List<string>();
+            if (product.Colors != null)
+            {
+                foreach (var color in product.Colors)
+                {
+                    if (color != null && !string.IsNullOrEmpty(color.Name))
+                    {
+                        colors.Add(color.Name);
+                    }
+                }
+            }
+
+            var styleTags = new List<string>();
+            if (product.StyleTags != null)
+            {
+                foreach (var tag in product.StyleTags)
+                {
+                    if (tag != null && !string.IsNullOrEmpty(tag.Value))
+                    {
+                        styleTags.Add(tag.Value);
+                    }
+                }
+            }
+
+            var trendTags = new List<string>();
+            if (product.TrendTags != null)
+            {
+                foreach (var tag in product.TrendTags)
+                {
+                    if (tag != null && !string.IsNullOrEmpty(tag.Value))
+                    {
+                        trendTags.Add(tag.Value);
+                    }
+                }
+            }
+
+            return new ProductDto
+            {
+                Id = product.Id,
+                Name = product.Name ?? string.Empty,
+                Brand = product.Brand ?? string.Empty,
+                Category = product.Category ?? string.Empty,
+                ImageUrl = ProductImageHelper.GetImageForProduct(product),
+                Colors = colors,
+                StyleTags = styleTags,
+                TrendTags = trendTags
+            };
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[OUTFITS] Error mapping product {product.Id}: {ex.Message}");
+            Console.WriteLine($"[OUTFITS] Stack trace: {ex.StackTrace}");
+            throw;
+        }
     }
 }
 

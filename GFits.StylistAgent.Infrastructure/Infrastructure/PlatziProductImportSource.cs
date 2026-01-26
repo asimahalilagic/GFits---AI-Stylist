@@ -17,7 +17,7 @@ public sealed class PlatziProductImportSource : IProductImportSource
     private readonly GFitsDbContext _dbContext;
     private readonly HttpClient _httpClient;
     private readonly ILogger<PlatziProductImportSource> _logger;
-    private const string ApiBaseUrl = "https:
+    private const string ApiBaseUrl = "https://api.escuelajs.co/api/v1";
 
     public string Name => "Platzi Fake Store";
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import axios from 'axios';
 
-const API_BASE = 'http:
+const API_BASE = 'http://localhost:5019/api';
 
 interface StyleRecommendationsProps {
     productId: string;
@@ -105,9 +105,9 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
                         <div style={{ display: 'flex', gap: '15px', alignItems: 'center', background: 'linear-gradient(135deg, #fff 0%, #FFE4E1 100%)', padding: '18px', borderRadius: '20px', border: '2px solid #FFB6C1', boxShadow: '0 4px 12px rgba(255, 182, 193, 0.2)' }}>
                             {seedProduct.imageUrl && (
                                 <img
-                                    src={seedProduct.imageUrl.startsWith('http:
+                                    src={seedProduct.imageUrl.startsWith('http://') || seedProduct.imageUrl.startsWith('https://')
                                         ? seedProduct.imageUrl
-                                        : `http:
+                                        : `http://localhost:5019${seedProduct.imageUrl}`}
                                     alt={seedProduct.name}
                                     style={{ width: '100px', height: '120px', objectFit: 'cover', borderRadius: '4px' }}
                                 />
@@ -182,9 +182,9 @@ export const StyleRecommendations: React.FC<StyleRecommendationsProps> = ({ prod
                                         <div style={{ height: '180px', background: 'linear-gradient(135deg, #FFE4E1 0%, #FFD1DC 100%)', borderRadius: '15px', marginBottom: '10px', overflow: 'hidden', border: '2px solid #FFB6C1' }}>
                                             {product.imageUrl && (
                                                 <img
-                                                    src={product.imageUrl.startsWith('http:
+                                                    src={product.imageUrl.startsWith('http://') || product.imageUrl.startsWith('https://')
                                                         ? product.imageUrl
-                                                        : `http:
+                                                        : `http://localhost:5019${product.imageUrl}`}
                                                     alt={product.name}
                                                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                                     onError={(e) => {

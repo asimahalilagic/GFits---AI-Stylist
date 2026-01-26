@@ -9,7 +9,7 @@ import { MyOutfitsView } from './components/MyOutfitsView';
 import { AIStylistChat } from './components/AIStylistChat';
 import { RecommendationFeed } from './components/RecommendationFeed';
 
-const API_BASE = 'http:
+const API_BASE = 'http://localhost:5019/api';
 
 function App() {
     const [activeTab, setActiveTab] = useState('products');
@@ -22,7 +22,7 @@ function App() {
     const [user, setUser] = useState<any>(null);
     const [outfitsRefreshKey, setOutfitsRefreshKey] = useState(0);
 
-        const fetchProducts = async () => {
+    const fetchProducts = async () => {
         if (!user) {
             setProducts([]);
             setLoading(false);
@@ -55,6 +55,7 @@ function App() {
         if (token && userId) {
             setUser({ userId, token });
         }
+        setLoading(false);
     }, []);
 
     useEffect(() => {
@@ -62,6 +63,7 @@ function App() {
             fetchProducts();
         } else if (!user) {
             setProducts([]);
+            setLoading(false);
         }
     }, [user, activeTab]);
 

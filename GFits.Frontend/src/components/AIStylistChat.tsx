@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import axios from 'axios';
 
-const API_BASE = 'http:
+const API_BASE = 'http://localhost:5019/api';
 
 interface Message {
     id: string;
@@ -153,11 +153,11 @@ export const AIStylistChat: React.FC<AIStylistChatProps> = ({ onClose }) => {
                                                             <img
                                                                 src={product.imageUrl?.startsWith('http')
                                                                     ? product.imageUrl
-                                                                    : `http:
+                                                                    : `http://localhost:5019${product.imageUrl || '/images/placeholder.jpg'}`}
                                                                 alt={product.name}
                                                                 style={productImageStyle}
                                                                 onError={(e) => {
-                                                                    (e.target as HTMLImageElement).src = 'http:
+                                                                    (e.target as HTMLImageElement).src = 'http://localhost:5019/images/placeholder.jpg';
                                                                 }}
                                                             />
                                                             <div style={productInfoStyle}>

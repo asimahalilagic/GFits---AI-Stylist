@@ -107,9 +107,9 @@ export const ProductGallery = ({ products, loading, onSelectProduct }: { product
                         <div style={{ height: '220px', background: 'linear-gradient(135deg, #FFE4E1 0%, #FFD1DC 100%)', borderRadius: '12px', marginBottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', border: '2px solid #FFB6C1' }}>
                             {productImageUrl && typeof productImageUrl === 'string' ? (
                                 <img
-                                    src={productImageUrl.startsWith('http:
+                                    src={productImageUrl.startsWith('http://') || productImageUrl.startsWith('https://')
                                         ? productImageUrl
-                                        : `http:
+                                        : `http://localhost:5019${productImageUrl}`}
                                     alt={productName}
                                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                     onError={(e) => {

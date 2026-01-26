@@ -21,8 +21,20 @@ public sealed class OutfitRecommendationsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<OutfitRecommendation>>> GetAll(CancellationToken cancellationToken)
     {
-
-        var recommendations = await _recommendationRepository.GetAllAsync(cancellationToken).ConfigureAwait(false);
-        return Ok(recommendations);
+        try
+        {
+            var recommendations = await _recommendationRepository.GetAllAsync(cancellationToken).ConfigureAwait(false);
+            return Ok(recommendations ?? new List<OutfitRecommendation>());
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[OUTFIT RECOMMENDATIONS] Error getting recommendations: {ex.Message}");
+            Console.WriteLine($"[OUTFIT RECOMMENDATIONS] Stack trace: {ex.StackTrace}");
+            if (ex.InnerException != null)
+            {
+                Console.WriteLine($"[OUTFIT RECOMMENDATIONS] Inner exception: {ex.InnerException.Message}");
+            }
+            return StatusCode(500, new { message = $"Error getting recommendations: {ex.Message}" });
+        }
     }
 }

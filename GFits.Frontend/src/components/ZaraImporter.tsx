@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 
-const API_BASE = 'http:
+const API_BASE = 'http://localhost:5019/api';
 
 export const ZaraImporter = ({ onImported }: { onImported: (product: any) => void }) => {
     const [url, setUrl] = useState('');
@@ -29,7 +29,7 @@ export const ZaraImporter = ({ onImported }: { onImported: (product: any) => voi
             <div style={{ display: 'flex', gap: '10px' }}>
                 <input
                     type="text"
-                    placeholder="https:
+                    placeholder="https://www.zara.com/..."
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
                     style={inputStyle}
